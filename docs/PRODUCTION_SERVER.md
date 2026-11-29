@@ -1297,6 +1297,17 @@ rclone lsf onedrive:SmartERP-backups/ | tail -5
 rclone size onedrive:SmartERP-backups         # total bytes + object count
 ```
 
+A healthy `last_backup.txt` looks like this — anything less is a failure to chase, and the
+timestamp's hour is the proof it was the 03:00 run and not something done by hand:
+
+```
+finished=2026-11-29T03:01:20+0700
+status=ok
+db=backups/db_20261129_0300.dump (228K)
+uploads=backups/uploads_20261129_0300.tgz (15M)
+remote=ok (onedrive:SmartERP-backups)
+```
+
 Failures are loud, not silent: an `ERROR` or `Failed to copy` line means the
 off-site half did not happen, `status=failed` is recorded even though the local dump
 still exists, and the script exits non-zero (cron then mails you if
