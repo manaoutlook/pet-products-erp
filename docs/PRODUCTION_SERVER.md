@@ -1925,6 +1925,23 @@ Three independent ways back in, in the order they are worth having:
    attachment; the stick itself does not need to be encrypted, the image is (AES-256), but never put
    the raw `recovery_key` on it.
 
+   Password managers cap attachments — Enpass rejects anything over **5 MB**, and a 10 MB `hdiutil
+   create` image is 10 MB even when it holds three keys totalling 1 KB. Convert it to a compressed
+   read-only image first; the three files are text, so UDZO shrinks it by ~98%:
+
+   ```bash
+   hdiutil convert ~/erp-ssh-keys.dmg -format UDZO -encryption AES-256 \
+     -o ~/erp-ssh-keys-small.dmg          # asks for the source password, then a new one (reuse it)
+   ls -lh ~/erp-ssh-keys-small.dmg        # want well under 5 MB
+   shasum -a 256 ~/erp-ssh-keys-small.dmg
+   ```
+
+   Restore-test the converted image exactly as above, then attach *that* to the password manager and
+   keep the full-size one on the stick. Compression is why a plain `cp` is not the backup step: the
+   smaller file is a different image with a different hash, so it needs its own restore test. If even
+   the compressed image is too large, split it and reassemble — `split -b 4500k in.dmg out.part-`
+   then `cat out.part-* > in.dmg`, verified against the hash you recorded.
+
    Note what the *server* holds: only the `.pub` halves in `/home/deploy/.ssh/authorized_keys` — the
    private keys never leave the Mac. Concretely: never `scp`, `cat`, or paste a private key onto the
    server, not even into `/root` as a "temporary" convenience. A private key on the box adds nothing
