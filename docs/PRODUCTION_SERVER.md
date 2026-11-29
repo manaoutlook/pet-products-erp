@@ -1845,9 +1845,11 @@ Three independent ways back in, in the order they are worth having:
    screen attached to the VM, not an SSH connection, so `PermitRootLogin no` does not apply and no key
    is needed — but be clear about what it is: a **plain Linux `login:` prompt**, not a panel-mediated
    root shell. It only rescues you if some account on the box can authenticate with a *password*.
-   Two can: `passwd -S` on 2026-11-29 reported `root P 2024-04-26` (the provisioning password) and
-   `deploy P 2026-11-28`. The console was exercised end to end — `deploy` + password → `sudo -i` →
-   root prompt — so it is a complete path in with no key and no SSH.
+   Two can: `passwd -S` on 2026-11-29 reported `root P 2024-04-26` and `deploy P 2026-11-28`. Root's
+   password was rotated that evening (the provisioning one had been mailed over a support ticket), so
+   the only valid root password is the one in the password manager — `root P` now dates from
+   2026-11-29. The console was exercised end to end — `deploy` + password → `sudo -i` → root prompt —
+   so it is a complete path in with no key and no SSH.
 
    Click path, confirmed in writing by support
    ([KB](https://kb.vinahost.vn/vps/huong-dan-su-dung-vnc/)):
