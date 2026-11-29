@@ -220,16 +220,56 @@ Then `ssh erp-vps` replaces every `ssh deploy@103.126.162.131` below.
 
 ### 1.3 Harden SSH
 
-```bash
-# on the server, as root
-sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
-sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
-sed -i 's/^#\?PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config
-systemctl restart ssh
+Do **not** express this by rewriting `/etc/ssh/sshd_config`. Ubuntu's file opens with
+
+```text
+Include /etc/ssh/sshd_config.d/*.conf
 ```
 
-**Test in a second terminal** that `ssh deploy@103.126.162.131` works *before*
-closing the root session.
+sshd keeps the **first** value it reads for each keyword, and globbed drop-ins are read in
+lexical order (`00-…` before `50-…`). The VinaHost image ships
+`/etc/ssh/sshd_config.d/50-cloud-init.conf` containing `PasswordAuthentication yes`, so it wins
+over anything written lower in `sshd_config` — and over any drop-in named `99-…`. The failure is
+silent: `sshd -t` passes, `systemctl reload ssh` succeeds, and password logins keep working. Only
+`sshd -T` (the *effective* config) shows it.
+
+```bash
+# on the server, as root
+cat >/etc/ssh/sshd_config.d/00-smart-erp-hardening.conf <<'EOF'
+# SmartERP hardening - docs/PRODUCTION_SERVER.md Step 1.3.
+# This file MUST sort before 50-cloud-init.conf: sshd uses the FIRST value it
+# reads, and that file sets "PasswordAuthentication yes".
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+EOF
+chmod 644 /etc/ssh/sshd_config.d/00-smart-erp-hardening.conf
+sshd -t                    # silence = syntax OK
+sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin|pubkeyauthentication)'
+# must print exactly:
+#   passwordauthentication no
+#   kbdinteractiveauthentication no
+#   permitrootlogin no
+#   pubkeyauthentication yes
+systemctl reload ssh
+```
+
+If `sshd -T` still says `passwordauthentication yes`, the drop-in name sorts too late — rename it
+lower (`00-`, not `99-`). Do not delete cloud-init's file instead: cloud-init can regenerate it on
+boot, whereas a lower-numbered drop-in stays authoritative either way.
+
+**Test in a second terminal** that `ssh deploy@103.126.162.131` works *before* closing the root
+session, and that the password door is now shut:
+
+```bash
+ssh deploy@103.126.162.131 'whoami'      # deploy  -> the key still works
+ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no deploy@103.126.162.131
+                                         # Permission denied (publickey).  <- no prompt at all
+```
+
+Still getting a password prompt there means the drop-in did not take effect: use the root session
+that is still open, re-read `sshd -T`, and only close it once the `(publickey)` denial is seen.
 
 ### 1.4 Firewall and fail2ban
 
@@ -1325,6 +1365,41 @@ still exists, and the script exits non-zero (cron then mails you if
 | `error: Your local changes to deploy/backup.sh would be overwritten by merge` | `chmod +x` turned 100644 into 100755. `git config core.fileMode false`, `git pull --ff-only`, then `chmod +x deploy/*.sh` again (the pull resets the bit) |
 | `rclone config create …` prints `"State": "*oauth-confirm,choose_type,,"` instead of writing the remote | rclone 1.60 still peers on `config_refresh_token`; write `~/.config/rclone/rclone.conf` by hand instead (10.4 b) |
 
+### 10.7a Prove the *scheduler* runs it, not just you
+
+Running `backup.sh` by hand proves nothing about cron. On 2026-11-29 two manual runs both
+reported `status=ok`, while the 03:00 job had never produced a single dump: the log held
+`/bin/sh: 1: /opt/SmartERP/deploy/backup.sh: Permission denied`, written back when the script
+was still `644`, and a stray `0: command not found` from a malformed crontab attempt. The cron
+entry looked correct the whole time. Close both gaps in two minutes.
+
+**1. Run it the way cron does** — empty environment, minimal `PATH`, no interactive shell:
+
+```bash
+env -i HOME=/home/deploy LOGNAME=deploy USER=deploy SHELL=/bin/sh PATH=/usr/bin:/bin \
+  /bin/sh -c 'cd /opt/SmartERP && ./deploy/backup.sh'
+```
+
+Ending in `===== SmartERP backup OK =====` means the dump, the tarball, the prune and the
+rclone upload all work with `PATH=/usr/bin:/bin`. This is where a tool installed into
+`/usr/local/bin` breaks: it resolves in your interactive shell and is invisible at 03:00.
+(`rclone` is `/usr/bin/rclone` here — fine.)
+
+**2. Prove cron fires for `deploy`** without waiting until 03:00:
+
+```bash
+crontab -l > /tmp/ct.bak
+(crontab -l; echo "* * * * * echo \"\$(date '+%Y-%m-%dT%H:%M:%S%z') canary\" >> /tmp/cron-canary.log") | crontab -
+sleep 90; cat /tmp/cron-canary.log
+crontab /tmp/ct.bak && crontab -l
+```
+
+A `canary` line appearing within two minutes proves scheduler + user + log path are live, so
+tonight's 03:00 will really run. Nothing appearing means cron never started the job: check
+`systemctl is-active cron` and `sudo journalctl -u cron -n 30` (`session opened for user deploy`
+per run). The last line restores the original crontab — verify with the `crontab -l` it prints
+that only the 03:00 entry is left.
+
 ### 10.8 Restore drill: prove a backup is restorable
 
 Run it with the real `DATABASE_URL` — never type a password placeholder into this
@@ -1755,6 +1830,10 @@ which is the right setting — but it also means the private key on the Mac is a
 failure for *access*. Losing the Mac would not lose any data (the dumps are in OneDrive and
 PostgreSQL keeps running), it would lose the ability to log in and fix things.
 
+> Public-key only is only true once `sshd -T` says `passwordauthentication no`. Settings written
+> into `/etc/ssh/sshd_config` alone do **not** do that here — `sshd_config.d/50-cloud-init.conf`
+> sets the opposite and wins (Step 1.3). Check the effective value, never the file.
+
 Three independent ways back in, in the order they are worth having:
 
 1. **The hoster's web console (VNC/“console” button in the VinaHost panel).** This is a
@@ -1794,9 +1873,69 @@ Three independent ways back in, in the order they are worth having:
    Then move `recovery_key` (private half) off the Mac: an encrypted USB stick, a printed
    QR/paper copy, or a password-manager attachment. Never a plaintext file in iCloud Drive,
    Dropbox or the git repo. `authorized_keys` holds many keys, so the daily key keeps working.
+
+   Making the encrypted copy on macOS (do not skip the encryption step — the Mac's **Desktop
+   and Documents folders are iCloud-synced**, so an unencrypted key dropped there is a key
+   published to the cloud):
+
+   ```bash
+   hdiutil create -size 10m -fs APFS -encryption AES-256 \
+     -volname erp-ssh-keys -type UDIF ~/erp-ssh-keys.dmg    # it asks for a password: use one
+   hdiutil attach ~/erp-ssh-keys.dmg
+   cp ~/recovery_key ~/recovery_key.pub ~/.ssh/id_ed25519 /Volumes/erp-ssh-keys/
+   ls -l /Volumes/erp-ssh-keys/                             # must list 3 files, before detaching
+   hdiutil detach /Volumes/erp-ssh-keys
+   ```
+
+   Copy `erp-ssh-keys.dmg` to the USB stick / password manager, then **test the backup**:
+
+   ```bash
+   hdiutil attach ~/erp-ssh-keys.dmg
+   ssh -i /Volumes/erp-ssh-keys/recovery_key -o IdentitiesOnly=yes -o IdentityAgent=none \
+     deploy@103.126.162.131 whoami
+   hdiutil detach /Volumes/erp-ssh-keys
+   ```
+
+   `-o IdentityAgent=none` is not optional decoration. Without it, if the key file is missing or
+   unreadable, ssh prints `Warning: Identity file … not accessible` and then **silently falls back
+   to the key loaded in `ssh-agent`** — you still get `deploy` back and conclude the backup works
+   while the image is empty. With the agent disabled, only that one file can authenticate, so a
+   printed `deploy` means a genuinely restorable backup. It will ask for the *key* passphrase (not
+   the image's) — that prompt is the proof the passphrase is recorded correctly. If instead you see
+   `Permission denied (publickey)`, the copy step was skipped: mount, `cp`, `ls` the three files,
+   then retest.
+
+   Note what the *server* holds: only the `.pub` halves in `/home/deploy/.ssh/authorized_keys` — the
+   private keys never leave the Mac. Concretely: never `scp`, `cat`, or paste a private key onto the
+   server, not even into `/root` as a "temporary" convenience. A private key on the box adds nothing
+   to authentication (only `authorized_keys` matters) and converts a compromised VPS into a stolen
+   key file. If one ever lands there, `shred -u` it — see the cleanup check in Step 5.
 3. **`deploy`'s password, known and stored.** It is already needed for every `sudo`, so it
    must be recorded somewhere durable anyway; with it plus the console you can reinstall a key
    on any machine.
+
+Key inventory — what `authorized_keys` actually holds (checked `2026-11-29`, two keys):
+
+| # | Fingerprint (`SHA256:`) | Comment | Private half lives… |
+| --- | --- | --- | --- |
+| 1 | `cFtBFxhnfQiOscse1pu8Pb9yv6B5YspAEM4yWDqghjg` | `manavazhagan@Manavazhagans-MacBook-Pro.local` | daily key, `~/.ssh/id_ed25519` on the Mac, passphrase-protected |
+| 2 | `zWDzfUWcplB0ISNZRc24TwwedtII/5cum6F0vt7w0cw` | `recovery-2026-11` | `~/recovery_key`, passphrase-protected, backed up inside `erp-ssh-keys.dmg` (restore verified 2026-11-29) |
+
+`TPXQnZJqNoxWVDxtSY8aLwyvRMhXZc5AEmOaCTLwCyw` (same comment `recovery-2026-11`) was authorised until
+2026-11-29 and is now fully gone. It was not a stranger's key: it was generated **on the server** at
+17:40 (private half in `/root/recovery_key`), superseded an hour later by the Mac-generated key, then
+removed from `authorized_keys` and its private half `shred -u`'d. Two lessons, both cheap:
+
+- The comment `recovery-2026-11` was on two different keys — identify keys by fingerprint only.
+- Generating a key *on the server* is how a "mystery" key appears in `authorized_keys`. Generate on
+  the Mac, copy only the `.pub`. The pre-cleanup key list was kept as `authorized_keys.bak` and has
+  since been deleted.
+
+Re-derive it any time with `ssh-keygen -lf /home/deploy/.ssh/authorized_keys` on the server, or
+`ssh-keygen -lf ~/.ssh/id_ed25519.pub` on a Mac — the fingerprint, not the file name or the comment,
+is what identifies a key. The key removed on 2026-11-29 carried the *same* comment
+(`recovery-2026-11`) as the live recovery key and was still a completely different key; trusting the
+comment would have left an unusable line authorised forever.
 
 To replace a lost key later, from the console:
 
@@ -1819,6 +1958,17 @@ ls -l ~/.ssh; ssh-keygen -lf ~/.ssh/id_ed25519.pub        # on the Mac: 600 perm
 ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null            # prompts for a passphrase?
 ```
 
+Scan the server for stray private keys — cheap to run, and it caught a real one on 2026-11-29
+(`/root/recovery_key`, copied up during the key install and left there):
+
+```bash
+sudo grep -rl 'BEGIN OPENSSH PRIVATE KEY' /root /home /opt /srv /tmp 2>/dev/null
+```
+
+Anything listed is a private key that should not exist on the box; `sudo shred -u` it and note that
+it was exposed, so the matching `.pub` line can be rotated off `authorized_keys`. Public keys are
+fine — the `.pub` halves are what the server is supposed to have.
+
 `passwordauthentication no`, `permitrootlogin no`, a 600 private key, and a passphrase prompt
 from `ssh-keygen -y` are the four things that make “the key is on my laptop” an acceptable
 answer. A key **without** a passphrase that also sits in a cloud-synced folder is not.
@@ -1829,6 +1979,7 @@ answer. A key **without** a passphrase that also sits in a cloud-synced folder i
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `ssh root@103.126.162.131` → `Connection closed by … port 22` immediately after the password, or `Permission denied, please try again` | working as designed: `PermitRootLogin no` (Step 1.3). sshd still *shows* the password prompt (so the server does not leak which accounts exist) and then drops the connection | log in as `deploy@103.126.162.131` and `sudo -i`; root is reachable only through the VinaHost web console (§12.6), never through sshd — do **not** re-enable `PermitRootLogin` to "fix" this |
 | nginx returns **502 Bad Gateway** | the Node service is down or on another port | `sudo systemctl status smart-erp`, `sudo journalctl -u smart-erp -n 50`, `sudo ss -ltnp \| grep 5001` |
 | `{"status":"error","db":"down"}` | wrong `DATABASE_URL`, Postgres down, or role/password mismatch | `psql "$DATABASE_URL" -c 'select 1'` as `deploy`; `sudo systemctl status postgresql` |
 | Login succeeds but the session is immediately lost | `COOKIE_SECURE=true` while served over plain HTTP | use the HTTPS URL, or temporarily set `COOKIE_SECURE=false` and restart |
