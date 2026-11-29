@@ -1666,6 +1666,19 @@ there is one less window to leave open. Never copy `/opt/SmartERP/.env`'s
 `DATABASE_URL` into a GUI: `…@127.0.0.1:5432/…` is correct *on the server* and points at
 your Mac's database everywhere else.
 
+First query after connecting — know who you are before clicking around:
+
+```sql
+select current_user as role,
+       current_setting('transaction_read_only') as read_only,
+       current_setting('data_directory') as server_data_dir;
+```
+
+`erp_ro` · `on` · `/var/lib/postgresql/16/main` is the intended state. If `role` is `erp`,
+that connection carries the application's own rights and can `DELETE` a live invoice.
+The DBeaver title bar and the database selector read `schema@connection`
+(`public@smart_erp_prod`) — that is the current schema, not the login name.
+
 ## 12.5 Housekeeping you will want monthly
 
 ```bash
