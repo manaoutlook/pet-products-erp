@@ -1748,6 +1748,62 @@ cat /opt/SmartERP/backups/last_backup.txt   # did 03:00 run, and did the upload 
 rclone size onedrive:SmartERP-backups       # off-site copy still growing as expected?
 ```
 
+## 12.6 The laptop dies: key recovery and the out-of-band console
+
+SSH here is **public-key only** (`PasswordAuthentication no`, `PermitRootLogin no`, Step 1.3),
+which is the right setting — but it also means the private key on the Mac is a single point of
+failure for *access*. Losing the Mac would not lose any data (the dumps are in OneDrive and
+PostgreSQL keeps running), it would lose the ability to log in and fix things.
+
+Three independent ways back in, in the order they are worth having:
+
+1. **The hoster's web console (VNC/“console” button in the VinaHost panel).** This is a
+   keyboard-and-screen attached to the VM, not an SSH connection, so `PermitRootLogin no`
+   does not apply and no key is needed. It authenticates with the **root password** from
+   Step 1.1 (or `deploy`'s password for `sudo`). Store that password in a password manager
+   *and* enable 2FA on the hoster account — that account, not the key, is the real root of
+   trust. Test it once while calm: open the console, log in as `deploy`, `exit`.
+2. **A second key, kept somewhere that is not the Mac.** Generate it as a *recovery* pair and
+   install its public half now:
+
+   ```bash
+   ssh-keygen -t ed25519 -C "recovery-2026-11" -f ~/recovery_key   # passphrase: yes
+   ssh-copy-id -i ~/recovery_key.pub deploy@103.126.162.131
+   ssh -i ~/recovery_key -o IdentitiesOnly=yes deploy@103.126.162.131 'whoami'   # prove it
+   ```
+
+   Then move `recovery_key` (private half) off the Mac: an encrypted USB stick, a printed
+   QR/paper copy, or a password-manager attachment. Never a plaintext file in iCloud Drive,
+   Dropbox or the git repo. `authorized_keys` holds many keys, so the daily key keeps working.
+3. **`deploy`'s password, known and stored.** It is already needed for every `sudo`, so it
+   must be recorded somewhere durable anyway; with it plus the console you can reinstall a key
+   on any machine.
+
+To replace a lost key later, from the console:
+
+```bash
+sudo -i
+cat >> /home/deploy/.ssh/authorized_keys <<'EOF'
+ssh-ed25519 AAAA…new-key-comment…
+EOF
+chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
+```
+
+and remove the dead line from the same file. There is no need to touch `sshd_config`, restart
+anything, or know the old key.
+
+Verification worth running once, so the state is known rather than assumed:
+
+```bash
+sudo sshd -T | grep -Ei 'passwordauth|permitrootlogin|pubkeyauth|kbdinteractive'   # on the server
+ls -l ~/.ssh; ssh-keygen -lf ~/.ssh/id_ed25519.pub        # on the Mac: 600 perms + fingerprint
+ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null            # prompts for a passphrase?
+```
+
+`passwordauthentication no`, `permitrootlogin no`, a 600 private key, and a passphrase prompt
+from `ssh-keygen -y` are the four things that make “the key is on my laptop” an acceptable
+answer. A key **without** a passphrase that also sits in a cloud-synced folder is not.
+
 ---
 
 # Appendix A — Troubleshooting
