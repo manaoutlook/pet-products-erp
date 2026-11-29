@@ -1584,7 +1584,7 @@ ssh -N -L 5433:127.0.0.1:5432 -o ServerAliveInterval=30 -o ExitOnForwardFailure=
 # terminal 2 on the Mac - prove the tunnel before blaming DBeaver
 lsof -nP -iTCP:5433 -sTCP:LISTEN
 psql "postgresql://erp:<DB_PASSWORD>@localhost:5433/smart_erp_prod" \
-  -c "select current_database(), inet_server_addr(), inet_server_port()"
+  -c "select current_setting('data_directory') as data_dir, version()"
 ```
 
 `ssh -N` with no output and no shell prompt **is** the working state — it is not hanging.
@@ -1598,10 +1598,24 @@ same string to tell a DBeaver password-field problem (typo, stale saved password
 `password` property on the Driver properties tab) from a genuinely different role
 password (`sudo -u postgres psql -c "select rolname, rolpassword is not null from pg_authid"`).
 
-`inet_server_addr()` is the test that matters: `103.126.162.131` means you reached the
-server; `127.0.0.1` (or an error) means you are looking at the Mac's own Postgres, i.e.
-the dev database. `5433` on the Mac side exists so that this cannot happen by accident —
+`show data_directory` is the check that matters — **not** `inet_server_addr()`: through a
+tunnel sshd connects to `127.0.0.1:5432` on the server, so Postgres truthfully reports
+`127.0.0.1` there as well. `/var/lib/postgresql/16/main` means you reached the server;
+anything under `/opt/homebrew/…` or `/Applications/Postgres.app/…` is the Mac, i.e. the
+staging database. `5433` on the Mac side exists so that this cannot happen by accident —
 `localhost:5432` is the Mac's local Postgres.
+
+If `psql` connects through the tunnel but DBeaver reports
+`FATAL: password authentication failed for user "erp"`, the tunnel and the credentials are
+both fine and DBeaver holds a stale password: untick *Save password*, clear the field, paste
+again from a text editor, retest. Sanity-check the paste with `pbpaste | wc -c` — the `erp`
+password is 48 characters, so 49 means a newline came along with it.
+
+Role administration runs on the server, not on the Mac: there is no `postgres` OS user on
+macOS (Homebrew Postgres runs as you), so `sudo -u postgres psql` there fails with
+`sudo: unknown user postgres`. `ssh deploy@…` first, then `sudo -u postgres psql -d
+smart_erp_prod` — that is where a read-only `erp_ro` role is created and granted `SELECT`.
+
 
 DBeaver: Main tab → Host `localhost`, Port `5433`, Database `smart_erp_prod`, User `erp`,
 plus **Read-only connection** ticked (or driver property
