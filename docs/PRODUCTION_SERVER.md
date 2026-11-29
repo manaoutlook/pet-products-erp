@@ -84,6 +84,11 @@ seeming to "half run". When that happens:
 - re-check any state a mangled command may have touched. A line that vanished is
   harmless; a line that ran with an empty variable is not.
 
+The VNC console (§12.6) is the worst place for this: noVNC's clipboard is reliable for a single
+password and unreliable for anything longer, and it swallows or transposes symbols. Use it to type
+`deploy`'s password and short commands; never to paste a `heredoc` or a multi-line `export` block —
+run those over ssh from a real terminal instead.
+
 ---
 
 # Step 1 — Prepare the server
@@ -1836,31 +1841,44 @@ PostgreSQL keeps running), it would lose the ability to log in and fix things.
 
 Three independent ways back in, in the order they are worth having:
 
-1. **The hoster's web console (VNC/“console” button in the VinaHost panel).** This is a
-   keyboard-and-screen attached to the VM, not an SSH connection, so `PermitRootLogin no`
-   does not apply and no key is needed. It authenticates with the **root password** from
-   Step 1.1 (or `deploy`'s password for `sudo`). Store that password in a password manager
-   *and* enable 2FA on the hoster account — that account, not the key, is the real root of
-   trust. Test it once while calm: open the console, log in as `deploy`, `exit`.
+1. **The hoster's web console (VNC).** Proven working on the evening of 2026-11-29. It is a keyboard and
+   screen attached to the VM, not an SSH connection, so `PermitRootLogin no` does not apply and no key
+   is needed — but be clear about what it is: a **plain Linux `login:` prompt**, not a panel-mediated
+   root shell. It only rescues you if some account on the box can authenticate with a *password*.
+   Two can: `passwd -S` on 2026-11-29 reported `root P 2024-04-26` (the provisioning password) and
+   `deploy P 2026-11-28`. The console was exercised end to end — `deploy` + password → `sudo -i` →
+   root prompt — so it is a complete path in with no key and no SSH.
 
-   Where the button actually is: the *Actions* box on the product page
-   (`secure.vinahost.vn/ac/clientarea.php?action=productdetails&id=61861`) lists only
-   `Start VPS / Reboot VPS / Stop VPS / Poweroff VPS / Upgrade-Downgrade` — there is no console
-   in it, and looking for one there is a dead end. Look, in this order:
+   Click path, confirmed in writing by support
+   ([KB](https://kb.vinahost.vn/vps/huong-dan-su-dung-vnc/)):
 
-   1. `Ctrl/⌘+F` for `console` or `VNC` on that same product page and scroll the whole page —
-      WHMCS panels often put it as a small button under the server card, not in *Actions*.
-   2. The tab strip next to *Information* (an additional tab sometimes appears only once the
-      service is active).
-   3. A separate VPS control panel (Virtualizor/SolusVM) if the VinaHost welcome e-mail
-      contains a login for one — the console button is inside that panel, not in the client area.
-   4. No console anywhere? Open a ticket (`Hỗ trợ → Gửi yêu cầu`, “Yêu cầu truy cập VNC/console
-      cho VPS 61861”) and get the click path in writing from support, then paste it here.
+   1. `secure.vinahost.vn/ac/index.php` → **Dịch vụ → VPS 61861** → scroll to the **bottom** of the
+      page; the control panel loads by itself after ~2 s.
+   2. **Console** icon → **Launch VNC**. It opens a noVNC window in the browser.
+   3. Copy/paste works *inside* that window — paste `deploy`'s password instead of typing it.
 
-   Finding this cold at 02:00 is the exact failure this section exists to prevent, so resolve it
-   once now, while the Mac still works — and note that until the console is confirmed working,
-   **do not** set `PasswordAuthentication no` (Step 12.6.3 / 1.3): password SSH is currently the
-   only out-of-band way in.
+   Dead end to skip: the *Actions* box on the product page lists only
+   `Start / Reboot / Stop / Poweroff / Upgrade-Downgrade`. There is no console in it, and hunting
+   there is how an hour disappears.
+
+   If the panel never loads or the console is only black, that is a hoster-side defect — ticket it
+   (`Hỗ trợ → Gửi yêu cầu`, “Yêu cầu truy cập VNC/console cho VPS 61861”). Support can also issue a
+   temporary panel login (`https://vpanel.vinahost.vn:4083/`) on request.
+
+   Two console traps, both of which read as “wrong password”: clipboard frequently does not cross into
+   noVNC, and noVNC's keyboard mapping mangles some symbols (`"`, `|`, `\`, `@`, space) — type those
+   by hand. A rejected password at a console is usually a paste artifact, not a wrong credential.
+
+   **Rotate whatever support can see.** When a hoster mails a credential over a ticket, that password
+   now lives in their helpdesk. After using the console, `sudo passwd root` to a fresh value, store it
+   only in the password manager, and state in the ticket that the credential in the thread is stale.
+   A root password is console-only here (`PermitRootLogin no`), so rotating it costs nothing.
+
+   Protect the account that owns the console, not just the password in it: that account can reboot
+   the VPS, reinstall the OS and open a console session, which makes it the real root of trust —
+   more so than any key in `authorized_keys`. Password manager for the login, 2FA on the account
+   itself. A stolen Mac yields the daily key; a stolen panel account yields the machine.
+
 2. **A second key, kept somewhere that is not the Mac.** Generate it as a *recovery* pair and
    install its public half now:
 
