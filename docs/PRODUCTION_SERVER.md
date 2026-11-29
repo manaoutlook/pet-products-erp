@@ -1750,6 +1750,9 @@ rclone size onedrive:SmartERP-backups       # off-site copy still growing as exp
 | `Error: SESSION_SECRET must be set in production` | `.env` missing the key or `EnvironmentFile` not loaded | fix Step 5, then `daemon-reload` + restart |
 | App answers on 5002 instead of 5001 | something else holds 5001 and `server/index.ts` walks forward | `sudo ss -ltnp \| grep 500` and free the port |
 | Top-right badge is a red `ENV?`, login says "Environment unknown" | `APP_ENV` missing or misspelled in the server's `.env` (this is the safe default, not a bug) | add `APP_ENV=production` (or `staging`) to `/opt/SmartERP/.env`, `sudo systemctl restart smart-erp`; `curl -s localhost:5001/api/environment` confirms |
+| No `db_<date>_03xx.dump` in the morning; the newest dumps are the ones made by hand during setup | the 03:00 cron entry was never installed (Step 10.6 skipped, or the `grep -v` trap made that block a no-op), or it went into `root`'s crontab so `rclone` had no token, or `deploy/backup.sh` lost `+x` on a `git pull` | `crontab -l`; `ls -l /opt/SmartERP/deploy/backup.sh`; `tail -40 /opt/SmartERP/logs/backup.log`; `sudo grep CRON /var/log/syslog \| tail -20`; `ls -l /opt/SmartERP/backups` |
+| `logs/backup.log` missing although `crontab -l` shows the entry | the shell redirect `>> /opt/SmartERP/logs/backup.log` cannot create a *directory*; with `logs/` absent cron's command fails before the script starts, and the job looks like it never ran | `mkdir -p /opt/SmartERP/logs`, then wait a night or run `bash /opt/SmartERP/deploy/backup.sh` by hand |
+
 
 Logs, always:
 
