@@ -1763,6 +1763,25 @@ Three independent ways back in, in the order they are worth having:
    Step 1.1 (or `deploy`'s password for `sudo`). Store that password in a password manager
    *and* enable 2FA on the hoster account — that account, not the key, is the real root of
    trust. Test it once while calm: open the console, log in as `deploy`, `exit`.
+
+   Where the button actually is: the *Actions* box on the product page
+   (`secure.vinahost.vn/ac/clientarea.php?action=productdetails&id=61861`) lists only
+   `Start VPS / Reboot VPS / Stop VPS / Poweroff VPS / Upgrade-Downgrade` — there is no console
+   in it, and looking for one there is a dead end. Look, in this order:
+
+   1. `Ctrl/⌘+F` for `console` or `VNC` on that same product page and scroll the whole page —
+      WHMCS panels often put it as a small button under the server card, not in *Actions*.
+   2. The tab strip next to *Information* (an additional tab sometimes appears only once the
+      service is active).
+   3. A separate VPS control panel (Virtualizor/SolusVM) if the VinaHost welcome e-mail
+      contains a login for one — the console button is inside that panel, not in the client area.
+   4. No console anywhere? Open a ticket (`Hỗ trợ → Gửi yêu cầu`, “Yêu cầu truy cập VNC/console
+      cho VPS 61861”) and get the click path in writing from support, then paste it here.
+
+   Finding this cold at 02:00 is the exact failure this section exists to prevent, so resolve it
+   once now, while the Mac still works — and note that until the console is confirmed working,
+   **do not** set `PasswordAuthentication no` (Step 12.6.3 / 1.3): password SSH is currently the
+   only out-of-band way in.
 2. **A second key, kept somewhere that is not the Mac.** Generate it as a *recovery* pair and
    install its public half now:
 
