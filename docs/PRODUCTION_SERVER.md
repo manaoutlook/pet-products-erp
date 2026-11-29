@@ -1617,8 +1617,9 @@ macOS (Homebrew Postgres runs as you), so `sudo -u postgres psql` there fails wi
 smart_erp_prod` — that is where a read-only `erp_ro` role is created and granted `SELECT`.
 
 
-DBeaver: Main tab → Host `localhost`, Port `5433`, Database `smart_erp_prod`, User `erp`,
-plus **Read-only connection** ticked (or driver property
+DBeaver: Main tab → Host `localhost`, Port `5433`, Database `smart_erp_prod`, User `erp_ro`
+(the role created below — `erp` also works but it is the application's own account), plus
+**Read-only connection** ticked (or driver property
 `default_transaction_read_only=true`). Fill those four boxes and leave the **URL** field
 alone — DBeaver builds it from them. The URL field takes a *JDBC* URL only,
 `jdbc:postgresql://localhost:5433/smart_erp_prod`; pasting the libpq form
@@ -1645,6 +1646,19 @@ GRANT USAGE ON SCHEMA public TO erp_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO erp_ro;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO erp_ro;
 ```
+
+Two details that matter later:
+
+- `ALTER DEFAULT PRIVILEGES` without `FOR ROLE` covers only tables created by the role that
+  ran it (`postgres`). If migrations create tables as `erp`, add
+  `ALTER DEFAULT PRIVILEGES FOR ROLE erp IN SCHEMA public GRANT SELECT ON TABLES TO erp_ro;`
+  too, and after any deploy that adds tables run the one-liner again, otherwise the new
+  tables stay invisible while the old ones work — which reads like "the GUI is broken".
+- Verify from the Mac before touching DBeaver, so a GUI problem cannot be confused with a
+  grant problem: `psql "postgresql://erp_ro:<pw>@localhost:5433/smart_erp_prod" -c "select
+  count(*) from information_schema.tables where table_schema='public'"` must return a number,
+  while `-c "create table t(i int)"` must fail with `permission denied for schema public`.
+  Both outcomes at once mean the grants are right.
 
 DBeaver can also hold the tunnel itself (connection → **SSH** tab: host
 `103.126.162.131`, user `deploy`, your key; then the Main tab uses `localhost:5432`), so
