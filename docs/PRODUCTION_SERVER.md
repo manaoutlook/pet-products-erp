@@ -1871,6 +1871,11 @@ Three independent ways back in, in the order they are worth having:
    noVNC, and noVNC's keyboard mapping mangles some symbols (`"`, `|`, `\`, `@`, space) — type those
    by hand. A rejected password at a console is usually a paste artifact, not a wrong credential.
 
+   Verified the same evening from an ordinary ssh session: `su - root -c whoami` on `deploy` prompted
+   for a password and printed `root`. That prompt is PAM's, identical to the one the console raises, so
+   this one-liner is a cheap stand-in for a console trip — re-run it after every password change rather
+   than discovering a wrong stored copy during an outage.
+
    **Rotate whatever support can see.** When a hoster mails a credential over a ticket, that password
    now lives in their helpdesk. After using the console, `sudo passwd root` to a fresh value, store it
    only in the password manager, and state in the ticket that the credential in the thread is stale.
