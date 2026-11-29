@@ -1939,8 +1939,23 @@ Three independent ways back in, in the order they are worth having:
    Restore-test the converted image exactly as above, then attach *that* to the password manager and
    keep the full-size one on the stick. Compression is why a plain `cp` is not the backup step: the
    smaller file is a different image with a different hash, so it needs its own restore test. If even
-   the compressed image is too large, split it and reassemble — `split -b 4500k in.dmg out.part-`
-   then `cat out.part-* > in.dmg`, verified against the hash you recorded.
+   the compressed image is too large, split the *verified* image instead — no second password, and the
+   parts are byte-identical to the file you already restored from:
+
+   ```bash
+   split -b 4500k ~/erp-ssh-keys.dmg ~/erp-keys.part-
+   cat ~/erp-keys.part-* | shasum -a 256     # must equal the hash of the original dmg
+   ```
+
+   Attach all of `erp-keys.part-aa`, `-ab`, `-ac` (4.4 MB, 4.4 MB, 1.3 MB) and record in the note:
+   `cat erp-keys.part-* > erp-ssh-keys.dmg`, then check the hash before mounting.
+
+   Attachments are not the only option, and for these three files not the best one: the private keys
+   are ~464 bytes of text, so `base64 -i ~/recovery_key | tr -d '\n'` pastes into a note body as one
+   line, with no size limit and no binary file to be truncated. Restore with
+   `pbpaste | base64 -d > ~/recovery_key && chmod 600 ~/recovery_key`. Recording them as text also
+   means the credentials are readable from the password manager's web UI on a borrowed machine, the
+   exact situation this whole section exists for.
 
    Note what the *server* holds: only the `.pub` halves in `/home/deploy/.ssh/authorized_keys` — the
    private keys never leave the Mac. Concretely: never `scp`, `cat`, or paste a private key onto the
