@@ -1957,6 +1957,15 @@ Three independent ways back in, in the order they are worth having:
    Attach all of `erp-keys.part-aa`, `-ab`, `-ac` (4.4 MB, 4.4 MB, 1.3 MB) and record in the note:
    `cat erp-keys.part-* > erp-ssh-keys.dmg`, then check the hash before mounting.
 
+   Verified 2026-11-29: the three parts were saved back out of Enpass into an empty folder and hashed
+   there — 4 608 000 + 4 608 000 + 1 392 128 bytes, hash
+   `1a057ee1cc9d12eaa4eb1afb1480e5948407164132ed953ae988012999069755`, identical to the image
+   the restore test ran against. Hash the **downloaded** copies, not the originals still in `~/`: when a
+   `cat` hits missing files the result is
+   `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` — the sha256 of zero bytes, which
+   looks like a hash and is the signature of a test that never ran. Same trap as `ssh` silently falling
+   back to `ssh-agent`: an empty input produces a plausible-looking success.
+
    Attachments are not the only option, and for these three files not the best one: the private keys
    are ~464 bytes of text, so `base64 -i ~/recovery_key | tr -d '\n'` pastes into a note body as one
    line, with no size limit and no binary file to be truncated. Restore with
