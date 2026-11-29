@@ -1666,6 +1666,40 @@ there is one less window to leave open. Never copy `/opt/SmartERP/.env`'s
 `DATABASE_URL` into a GUI: `…@127.0.0.1:5432/…` is correct *on the server* and points at
 your Mac's database everywhere else.
 
+### Keeping the forward without a terminal on screen
+
+`localhost:5433` exists only while some `ssh` process is listening on it. Close that window,
+reboot, or let the connection die across a wifi change, and DBeaver reports
+`connection refused` — the tunnel is what it borrows, not the terminal.
+
+Three options, in order of convenience:
+
+1. **DBeaver holds the tunnel.** Duplicate the connection (keeping the manual one as a
+   fallback), then SSH tab → *Use SSH Tunnel*: host `103.126.162.131`, port `22`, user
+   `deploy`, public-key auth, your private key. Change the **Main tab Port from `5433` to
+   `5432`**: with a DBeaver-managed tunnel the Main tab means *what the server sees*, not
+   what the Mac sees. The tunnel then lives exactly as long as the connection. If a local
+   port collides, SSH tab → *Advanced Settings → Port Forwarding*: local `15432`, remote
+   `5432` (remote must stay the real PostgreSQL port).
+2. **Background it once per login.** `ssh -f -N -L 5433:127.0.0.1:5432 -o
+   ServerAliveInterval=30 -o ExitOnForwardFailure=yes deploy@…` — `-f` returns the prompt
+   immediately; `pkill -f 'L 5433:127.0.0.1:5432'` closes it. Wrapping that in a shell
+   alias (`alias proddb='ssh -f -N -L … deploy@…'`) is enough for daily use.
+3. **`~/.ssh/config`**, which also fixes the silent-death problem:
+
+   ```
+   Host proddb
+       HostName 103.126.162.131
+       User deploy
+       LocalForward 5433 127.0.0.1:5432
+       ServerAliveInterval 30
+       ExitOnForwardFailure yes
+   ```
+
+   then `ssh -N proddb`. A `ServerAliveInterval` keeps an idle tunnel alive across network
+   changes; without it you get the worst symptom — a terminal that looks healthy while the
+   port is gone. `lsof -nP -iTCP:5433 -sTCP:LISTEN` is the ground truth either way.
+
 First query after connecting — know who you are before clicking around:
 
 ```sql
