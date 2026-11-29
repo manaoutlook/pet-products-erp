@@ -1905,6 +1905,26 @@ Three independent ways back in, in the order they are worth having:
    `Permission denied (publickey)`, the copy step was skipped: mount, `cp`, `ls` the three files,
    then retest.
 
+   Then copy `erp-ssh-keys.dmg` off the Mac, and confirm the copy by hash *and* by restoring from it —
+   a matching hash alone is not enough, and a copy taken while the image was still mounted can be a
+   full-size but empty container (this happened on 2026-11-29: identical 10 608 128 bytes, different
+   `sha256`):
+
+   ```bash
+   cp -f ~/erp-ssh-keys.dmg /Volumes/STICK/erp-ssh-keys.dmg && sync
+   shasum -a 256 ~/erp-ssh-keys.dmg /Volumes/STICK/erp-ssh-keys.dmg     # must be equal
+   hdiutil attach /Volumes/STICK/erp-ssh-keys.dmg
+   ls -l /Volumes/erp-ssh-keys/                                        # 3 files again
+   ssh -i /Volumes/erp-ssh-keys/recovery_key -o IdentitiesOnly=yes -o IdentityAgent=none \
+     deploy@103.126.162.131 whoami
+   hdiutil detach /Volumes/erp-ssh-keys
+   ```
+
+   Mount the copy from the *stick*, not the original from `~/` — that is the file you will actually
+   have on the day the Mac dies. Keep one copy on removable media and one as a password-manager
+   attachment; the stick itself does not need to be encrypted, the image is (AES-256), but never put
+   the raw `recovery_key` on it.
+
    Note what the *server* holds: only the `.pub` halves in `/home/deploy/.ssh/authorized_keys` — the
    private keys never leave the Mac. Concretely: never `scp`, `cat`, or paste a private key onto the
    server, not even into `/root` as a "temporary" convenience. A private key on the box adds nothing
