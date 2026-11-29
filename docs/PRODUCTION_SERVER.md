@@ -1890,7 +1890,7 @@ Three independent ways back in, in the order they are worth having:
    Copy `erp-ssh-keys.dmg` to the USB stick / password manager, then **test the backup**:
 
    ```bash
-   hdiutil attach ~/erp-ssh-keys.dmg
+   hdiutil attach -readonly ~/erp-ssh-keys.dmg
    ssh -i /Volumes/erp-ssh-keys/recovery_key -o IdentitiesOnly=yes -o IdentityAgent=none \
      deploy@103.126.162.131 whoami
    hdiutil detach /Volumes/erp-ssh-keys
@@ -1913,12 +1913,19 @@ Three independent ways back in, in the order they are worth having:
    ```bash
    cp -f ~/erp-ssh-keys.dmg /Volumes/STICK/erp-ssh-keys.dmg && sync
    shasum -a 256 ~/erp-ssh-keys.dmg /Volumes/STICK/erp-ssh-keys.dmg     # must be equal
-   hdiutil attach /Volumes/STICK/erp-ssh-keys.dmg
+   hdiutil attach -readonly /Volumes/STICK/erp-ssh-keys.dmg
    ls -l /Volumes/erp-ssh-keys/                                        # 3 files again
    ssh -i /Volumes/erp-ssh-keys/recovery_key -o IdentitiesOnly=yes -o IdentityAgent=none \
      deploy@103.126.162.131 whoami
    hdiutil detach /Volumes/erp-ssh-keys
    ```
+
+   `-readonly` is not cosmetic: attaching an encrypted UDIF read-write and detaching rewrites its
+   header, so the file's `sha256` changes although the keys inside did not. On 2026-11-29 the stick
+   copy went from `1a057ee1…` to `0eb27385…` purely by being mounted for the restore test — which
+   looks exactly like corruption and wastes an afternoon. Mount `-readonly` for every verification and
+   the recorded hash stays valid; if you did mount it read-write, compare against the original again
+   and re-copy rather than assuming damage.
 
    Mount the copy from the *stick*, not the original from `~/` — that is the file you will actually
    have on the day the Mac dies. Keep one copy on removable media and one as a password-manager
