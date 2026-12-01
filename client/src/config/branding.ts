@@ -16,3 +16,17 @@ export const BRAND_NAME = 'Smart ERP';
 
 /** Printed as the footer line of every receipt. No scheme - the receipt is on paper. */
 export const BRAND_WEBSITE = 'www.smarterp.com';
+
+/**
+ * Logo files. They live in client/public/brand/ and Vite serves that folder from the site
+ * root, so these are root-relative URLs both in `vite dev` and in the build.
+ *
+ * The master copies and the generator are in docs/brand/ - regenerate there and copy into
+ * client/public/brand/; never hand-edit the file the app loads.
+ *
+ * The sidebar sits on white in light mode and on near-black navy in dark mode, so it needs
+ * BOTH cuts: the full-colour mark is unreadable on the dark sidebar and the all-white
+ * reversed cut is invisible on the light one.
+ */
+export const BRAND_LOGO_MARK = '/brand/smarterp-mark.svg';
+export const BRAND_LOGO_MARK_REVERSED = '/brand/smarterp-mark-reversed.svg';
