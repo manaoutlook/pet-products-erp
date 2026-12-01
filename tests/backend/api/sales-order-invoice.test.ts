@@ -97,6 +97,37 @@ describe('Sales Order VAT invoice', () => {
         return { order, company };
     }
 
+    it('issues the invoice as of the date the operator picked', async () => {
+        const { order } = await seedVatOrder();
+
+        // The order was raised earlier; the operator back-dates the invoice to it.
+        const chosen = new Date('2026-02-03T12:00:00.000Z');
+        const invoice = await issueSalesOrderInvoice(order.id, chosen);
+
+        expect(invoice.invoiceDate).toBe(chosen.toISOString());
+
+        const stored = await db.query.salesOrders.findFirst({
+            where: eq(salesOrders.id, order.id),
+        });
+        expect(stored?.vatInvoiceIssuedAt?.toISOString()).toBe(chosen.toISOString());
+    });
+
+    it('keeps the first issue date when the invoice is re-opened', async () => {
+        const { order } = await seedVatOrder();
+
+        const first = await issueSalesOrderInvoice(
+            order.id,
+            new Date('2026-02-03T12:00:00.000Z')
+        );
+        // A later re-open passes a different date, but the document is already issued.
+        const reopened = await issueSalesOrderInvoice(
+            order.id,
+            new Date('2026-06-01T12:00:00.000Z')
+        );
+
+        expect(reopened.invoiceDate).toBe(first.invoiceDate);
+    });
+
     it('allocates the number from the selected VAT company sequence', async () => {
         const { order } = await seedVatOrder();
 

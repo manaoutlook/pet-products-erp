@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PurchaseOrdersPage from '@/pages/PurchaseOrdersPage';
+import { toDateInputValue } from '@/utils/date-input';
 
 /**
  * The Purchase Orders screen beyond the goods-receipt entry point (covered next door): the
@@ -150,9 +151,52 @@ afterEach(() => {
 });
 
 describe('PurchaseOrdersPage actions', () => {
-    it('records "Payment Sent" and announces it', async () => {
-        const posts: unknown[] = [];
-        renderPage([makeOrder({ actions: [makeAction({ actionType: 'invoice_received' })] })], {
+    it('records "Payment Sent" on the default order date and announces it', async () => {
+        const posts: { path: string; body: unknown }[] = [];
+        renderPage(
+            [
+                makeOrder({
+                    orderDate: '2026-11-08T00:00:00.000Z',
+                    actions: [makeAction({ actionType: 'invoice_received' })],
+                }),
+            ],
+            {
+                onPost: (path, body) => {
+                    posts.push({ path, body });
+                    return json({});
+                },
+            },
+        );
+        const user = userEvent.setup();
+
+        await user.click(await screen.findByTitle('Mark Payment Sent'));
+
+        // A date prompt opens, defaulting to the purchase order's own date.
+        const dateInput = (await screen.findByLabelText(/payment date/i)) as HTMLInputElement;
+        expect(dateInput.value).toBe(toDateInputValue('2026-11-08T00:00:00.000Z'));
+
+        // Keeping the default is enough - no need to touch the field.
+        await user.click(screen.getByRole('button', { name: /^confirm$/i }));
+
+        await waitFor(() => expect(posts).toHaveLength(1));
+        expect(posts[0].path).toBe('/api/purchase-orders/1/actions');
+        const body = posts[0].body as { actionType: string; performedAt: string };
+        expect(body.actionType).toBe('payment_sent');
+        // Noon local time, so the recorded day matches the day shown in the picker.
+        const sent = new Date(body.performedAt);
+        const sentDay = `${sent.getFullYear()}-${String(sent.getMonth() + 1).padStart(2, '0')}-${String(
+            sent.getDate(),
+        ).padStart(2, '0')}`;
+        expect(sentDay).toBe(dateInput.value);
+
+        await waitFor(() =>
+            expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Success' })),
+        );
+    });
+
+    it('records "Invoice Received" on the date the operator changes to', async () => {
+        const posts: { path: string; body: unknown }[] = [];
+        renderPage([makeOrder({ orderDate: '2026-11-08T00:00:00.000Z' })], {
             onPost: (path, body) => {
                 posts.push({ path, body });
                 return json({});
@@ -160,16 +204,20 @@ describe('PurchaseOrdersPage actions', () => {
         });
         const user = userEvent.setup();
 
-        await user.click(await screen.findByTitle('Mark Payment Sent'));
+        await user.click(await screen.findByTitle('Mark Invoice Received'));
+
+        const dateInput = (await screen.findByLabelText(/invoice date/i)) as HTMLInputElement;
+        // The operator picks a different day; the picked day is what gets recorded.
+        fireEvent.change(dateInput, { target: { value: '2026-10-01' } });
+
+        await user.click(screen.getByRole('button', { name: /^confirm$/i }));
 
         await waitFor(() => expect(posts).toHaveLength(1));
-        expect(posts[0]).toEqual({
-            path: '/api/purchase-orders/1/actions',
-            body: { actionType: 'payment_sent' },
-        });
-        await waitFor(() =>
-            expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Success' })),
-        );
+        const body = posts[0].body as { actionType: string; performedAt: string };
+        expect(body.actionType).toBe('invoice_received');
+        const sent = new Date(body.performedAt);
+        expect(sent.getMonth()).toBe(9); // October (0-based)
+        expect(sent.getDate()).toBe(1);
     });
 
     it('reports a refused action instead of pretending it worked', async () => {

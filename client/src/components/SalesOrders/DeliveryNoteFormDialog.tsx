@@ -142,6 +142,16 @@ export function DeliveryNoteFormDialog({
     [orders, salesOrderId]
   );
 
+  /**
+   * The delivery date a note defaults to: the date its sales order was raised, so a note is
+   * issued as of the day it was ordered - the same default the VAT invoice issue uses. Falls back
+   * to today's date when the order is not loaded yet.
+   */
+  const defaultDeliveryDateFor = (orderId: string | null): string => {
+    const order = orders.find((row) => String(row.id) === orderId);
+    return toDateInputValue(order?.orderDate ?? null);
+  };
+
   const orderOptions = useMemo(
     () =>
       deliverableOrders.map((order) => ({
@@ -176,10 +186,13 @@ export function DeliveryNoteFormDialog({
   useEffect(() => {
     if (!open) return;
 
-    setDeliveryDate(toDateInputValue(null));
     setRemarks("");
     setIssuedNote(null);
     setSalesOrderId(initialSalesOrderId ? String(initialSalesOrderId) : null);
+    // Default the delivery date to the order's own date (the invoice issue does the same).
+    setDeliveryDate(
+      defaultDeliveryDateFor(initialSalesOrderId ? String(initialSalesOrderId) : null)
+    );
   }, [open, initialSalesOrderId]);
 
   const updateDraft = (lineId: number, patch: Partial<DeliveryLineDraft>) => {
@@ -361,7 +374,11 @@ export function DeliveryNoteFormDialog({
                 <Label>Sales Order *</Label>
                 <SearchableSelect
                   value={salesOrderId}
-                  onChange={setSalesOrderId}
+                  onChange={(next) => {
+                    setSalesOrderId(next);
+                    // Default to the newly picked order's date; the user can still change it.
+                    setDeliveryDate(defaultDeliveryDateFor(next));
+                  }}
                   options={orderOptions}
                   placeholder="Pick an open sales order"
                   searchPlaceholder="Search by order number or customer..."

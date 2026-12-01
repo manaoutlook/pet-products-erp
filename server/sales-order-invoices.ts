@@ -125,10 +125,24 @@ export async function getSalesOrderInvoice(orderId: number): Promise<SalesOrderI
  * The number is taken from the selected company's counter inside the same transaction as the
  * order update, so a failed request cannot burn a number out of the tax book. Issuing twice
  * returns the first number instead of allocating a second one.
+ *
+ * `invoiceDate` is the date the operator picked for the issue (defaulting to the order date on
+ * the screen). It is stored as `vat_invoice_issued_at`, so the printed invoice and its receivable
+ * fall due from that day rather than from whenever the button happened to be clicked. It only
+ * applies on the first issue - a re-open keeps the date the invoice already carries.
  */
 export async function issueSalesOrderInvoice(
-  orderId: number
+  orderId: number,
+  invoiceDate?: Date
 ): Promise<SalesOrderInvoicePayload> {
+  if (invoiceDate && Number.isNaN(invoiceDate.getTime())) {
+    throw new SalesOrderInvoiceError(
+      "The chosen invoice date is not valid",
+      400,
+      "Pick the date the invoice is issued and try again."
+    );
+  }
+
   return db.transaction(async (tx) => {
     const order = await tx.query.salesOrders.findFirst({
       where: eq(salesOrders.id, orderId),
@@ -191,7 +205,8 @@ export async function issueSalesOrderInvoice(
       order.vatCompanyCode,
       tx
     );
-    const issuedAt = new Date();
+    // The operator's chosen issue date, or "now" when none was given.
+    const issuedAt = invoiceDate ?? new Date();
 
     // Conditional update: if a concurrent request already wrote a number, this matches no row
     // and the caller is told to reload instead of receiving a number that was not stored.

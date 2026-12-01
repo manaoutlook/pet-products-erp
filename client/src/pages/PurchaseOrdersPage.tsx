@@ -11,6 +11,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { SearchInput } from "@/components/ui/search-input";
 import { ColumnHeader, TableControlsBar } from "@/components/ui/table-controls";
 import { useTableControls } from "@/hooks/use-table-controls";
@@ -33,7 +35,8 @@ import {
   History,
   Clock,
   User,
-  Eye
+  Eye,
+  Loader2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CreatePurchaseOrderDialog } from "@/components/PurchaseOrders/CreatePurchaseOrderDialog";
@@ -45,6 +48,7 @@ import { useCompanyInfo } from "@/hooks/use-company";
 import { companyHeaderMissingFields } from "@/components/company/CompanyHeader";
 import { PAYMENT_METHOD_LABELS } from "@shared/invoice-payment";
 import { companyHeaderProblemMessage } from "@shared/company";
+import { dateInputToIso, toDateInputValue } from "@/utils/date-input";
 
 interface Supplier {
   id: number;
@@ -136,6 +140,13 @@ interface GoodsReceipt {
 function PurchaseOrdersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+  // When set, a small dialog asks for the date an action happened (invoice received / payment
+  // sent), defaulting to the order's own date.
+  const [actionDatePrompt, setActionDatePrompt] = useState<{
+    orderId: number;
+    actionType: 'invoice_received' | 'payment_sent';
+    date: string;
+  } | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { company } = useCompanyInfo();
@@ -160,12 +171,20 @@ function PurchaseOrdersPage() {
   });
 
   const logAction = useMutation({
-    mutationFn: async ({ orderId, actionType }: { orderId: number; actionType: string }) => {
+    mutationFn: async ({
+      orderId,
+      actionType,
+      performedAt,
+    }: {
+      orderId: number;
+      actionType: string;
+      performedAt?: string;
+    }) => {
       const response = await fetch(`/api/purchase-orders/${orderId}/actions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ actionType }),
+        body: JSON.stringify(performedAt ? { actionType, performedAt } : { actionType }),
       });
 
       if (!response.ok) {
@@ -242,6 +261,34 @@ function PurchaseOrdersPage() {
 
   const hasAction = (order: PurchaseOrder, actionType: string): boolean => {
     return order.actions?.some(action => action.actionType === actionType) || false;
+  };
+
+  /**
+   * Open the date prompt for an action that records *when* it happened. Defaults to the day
+   * the order was placed (`orderDate`, falling back to `createdAt`), which is what the operator
+   * usually wants; they can still pick another day before confirming.
+   */
+  const openActionDatePrompt = (
+    order: PurchaseOrder,
+    actionType: 'invoice_received' | 'payment_sent'
+  ) => {
+    setActionDatePrompt({
+      orderId: order.id,
+      actionType,
+      date: toDateInputValue(order.orderDate ?? order.createdAt),
+    });
+  };
+
+  const confirmActionDate = () => {
+    if (!actionDatePrompt || !actionDatePrompt.date) return;
+
+    logAction.mutate({
+      orderId: actionDatePrompt.orderId,
+      actionType: actionDatePrompt.actionType,
+      // Noon local time so the recorded day never slips across timezones.
+      performedAt: dateInputToIso(actionDatePrompt.date),
+    });
+    setActionDatePrompt(null);
   };
 
   /**
@@ -400,7 +447,7 @@ function PurchaseOrdersPage() {
                         <Button
                           size="sm"
                           variant={hasAction(order, 'invoice_received') ? "default" : "outline"}
-                          onClick={() => logAction.mutate({ orderId: order.id, actionType: 'invoice_received' })}
+                          onClick={() => openActionDatePrompt(order, 'invoice_received')}
                           disabled={!canPerformAction(order, 'invoice_received')}
                           title="Mark Invoice Received"
                         >
@@ -415,7 +462,7 @@ function PurchaseOrdersPage() {
                         <Button
                           size="sm"
                           variant={hasAction(order, 'payment_sent') ? "default" : "outline"}
-                          onClick={() => logAction.mutate({ orderId: order.id, actionType: 'payment_sent' })}
+                          onClick={() => openActionDatePrompt(order, 'payment_sent')}
                           disabled={!canPerformAction(order, 'payment_sent')}
                           title="Mark Payment Sent"
                         >
@@ -754,6 +801,64 @@ function PurchaseOrdersPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Date prompt for "Invoice Received" / "Payment Sent": the operator states when the
+          supplier's invoice arrived or the payment left, defaulting to the order date. */}
+      <Dialog
+        open={actionDatePrompt !== null}
+        onOpenChange={(open) => {
+          if (!open) setActionDatePrompt(null);
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {actionDatePrompt?.actionType === 'payment_sent'
+                ? 'Mark Payment Sent'
+                : 'Mark Invoice Received'}
+            </DialogTitle>
+            <DialogDescription>
+              {actionDatePrompt?.actionType === 'payment_sent'
+                ? 'Choose the date the payment was sent. It defaults to the purchase order date.'
+                : 'Choose the date the invoice was received. It defaults to the purchase order date.'}
+            </DialogDescription>
+          </DialogHeader>
+          {actionDatePrompt && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="action-date">
+                  {actionDatePrompt.actionType === 'payment_sent' ? 'Payment Date' : 'Invoice Date'} *
+                </Label>
+                <Input
+                  id="action-date"
+                  type="date"
+                  value={actionDatePrompt.date}
+                  onChange={(event) =>
+                    setActionDatePrompt((previous) =>
+                      previous ? { ...previous, date: event.target.value } : previous
+                    )
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  Defaults to the purchase order date. Keep it or pick another day.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setActionDatePrompt(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={confirmActionDate}
+                  disabled={!actionDatePrompt.date || logAction.isPending}
+                >
+                  {logAction.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Confirm
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

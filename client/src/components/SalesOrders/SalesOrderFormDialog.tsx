@@ -22,6 +22,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useVatCompanies } from "@/hooks/use-vat-companies";
 import { Loader2, Check, Plus, Trash2 } from "lucide-react";
 import { formatCurrency, formatPercent } from "@/utils/format";
+import { toDateInputValue } from "@/utils/date-input";
 import { computeSaleTotals, toVatRate } from "@shared/tax";
 import { normalizeTaxCode } from "@shared/tax-code";
 import {
@@ -150,14 +151,8 @@ const salesOrderSchema = z.object({
 
 type SalesOrderFormValues = z.infer<typeof salesOrderSchema>;
 
-/** Local `yyyy-mm-dd` for a date input - never the UTC slice, which can slip a day. */
-export function toDateInputValue(value: string | Date | null | undefined): string {
-  const parsed = value ? new Date(value) : new Date();
-  const safe = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  const month = String(safe.getMonth() + 1).padStart(2, "0");
-  const day = String(safe.getDate()).padStart(2, "0");
-  return `${safe.getFullYear()}-${month}-${day}`;
-}
+// Re-exported so the Sales screens can keep importing it from this module.
+export { toDateInputValue };
 
 function emptyLine(): SalesOrderFormValues["items"][number] {
   return { productId: "", quantity: "", unitPrice: "" };

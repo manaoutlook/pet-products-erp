@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle, FileText, Loader2, Printer } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -9,6 +11,7 @@ import { buildPrintDocument, escapeHtml, openPrintDocument, printValue } from "@
 import { buildDocumentCompanyHeader } from "@/components/company/CompanyHeader";
 import { vatCompanyLetterhead } from "@shared/vat-company";
 import type { SalesOrderInvoicePayload } from "@shared/invoice";
+import { toDateInputValue } from "./SalesOrderFormDialog";
 
 /** The order row this dialog belongs to - only what the screen already has. */
 export interface SalesOrderInvoiceTarget {
@@ -16,6 +19,8 @@ export interface SalesOrderInvoiceTarget {
   orderNumber: string;
   vatCompanyId?: number | null;
   status?: string | null;
+  /** Default for the issue date: the invoice is dated as the order was. */
+  orderDate?: string | null;
 }
 
 function partyLine(label: string, value: unknown): string {
@@ -151,12 +156,16 @@ export function SalesOrderInvoicePrintDialog({
   const [invoice, setInvoice] = useState<SalesOrderInvoicePayload | null>(null);
   const [needsIssue, setNeedsIssue] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The date the operator picked for the issue. Defaults to the sales order's own date.
+  const [invoiceDate, setInvoiceDate] = useState(() => toDateInputValue(order.orderDate));
 
   const load = async () => {
     setLoading(true);
     setError(null);
     setNeedsIssue(false);
     setInvoice(null);
+    // Reset to the order date every time the dialog is opened, so a previous choice never sticks.
+    setInvoiceDate(toDateInputValue(order.orderDate));
 
     try {
       const response = await fetch(`/api/sales-orders/${order.id}/vat-invoice`, {
@@ -197,6 +206,8 @@ export function SalesOrderInvoicePrintDialog({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
+        // Noon local time so the printed date never slips to the day before.
+        body: JSON.stringify({ invoiceDate: new Date(`${invoiceDate}T12:00:00`).toISOString() }),
       });
 
       if (!response.ok) {
@@ -268,6 +279,18 @@ export function SalesOrderInvoicePrintDialog({
                 This can only be done once - a reprint afterwards is the same document.
               </p>
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="invoice-issue-date">Invoice Date *</Label>
+              <Input
+                id="invoice-issue-date"
+                type="date"
+                value={invoiceDate}
+                onChange={(event) => setInvoiceDate(event.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Defaults to the sales order date. The invoice is issued as of the date you pick.
+              </p>
+            </div>
             {order.status === "cancelled" ? (
               <p className="text-sm text-destructive">
                 This order is cancelled. A cancelled order cannot be invoiced.
@@ -284,7 +307,7 @@ export function SalesOrderInvoicePrintDialog({
               </Button>
               <Button
                 onClick={handleIssue}
-                disabled={issuing || order.status === "cancelled" || !canIssue}
+                disabled={issuing || order.status === "cancelled" || !canIssue || !invoiceDate}
               >
                 {issuing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
