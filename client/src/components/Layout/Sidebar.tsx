@@ -350,8 +350,14 @@ function Sidebar() {
           badge against the dark surface and is invisible against the light one. One file,
           exact brand colour in both themes - and with the artwork being a transparent PNG,
           the plate is what stops the navy disappearing into the background.
+
+          The plate is 3.25rem / 52px, not the 2.5rem / 40px it started at: at 40px the mark
+          read as an afterthought beside the 18px "Smart ERP" next to it. 52px is 40px + 30%,
+          which leaves the mark itself 44px once the p-1 padding comes off. Tailwind has no
+          `13` step on its spacing scale (it jumps 12 -> 14), hence the arbitrary value. Do not
+          drop below 40px - the bars inside the hexagon turn to mush before the outline does.
         */}
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white p-1">
+        <span className="flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center rounded-md bg-white p-1">
           <img src={BRAND_LOGO_MARK} alt="" aria-hidden="true" className="h-full w-full select-none" />
         </span>
         <div>
