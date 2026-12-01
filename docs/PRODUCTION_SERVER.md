@@ -553,11 +553,15 @@ output is deployed to more than one host, so a `VITE_*` constant would say
 "production" on staging too. `shared/environment.ts` holds the labels and colours for
 both sides; `client/src/components/Layout/EnvironmentBadge.tsx` renders them.
 
+The same response carries `version`, the release the server is running (`v1.0.7`), shown
+beside the badge and under the login card. Unlike `environment`, it is a property of the
+code and must be **identical on every environment** — see §12.1.1.
+
 Verify from anywhere:
 
 ```bash
 curl -s https://erp.smartlife-vn.com/api/environment
-# {"environment":"production","host":"erp.smartlife-vn.com","nodeEnv":"production"}
+# {"environment":"production","host":"erp.smartlife-vn.com","nodeEnv":"production","version":"1.0.7"}
 ```
 
 `host` is echoed from the request's `Host` header, i.e. the address the browser actually
@@ -1604,6 +1608,7 @@ cd /opt/SmartERP
 ```bash
 git fetch origin && git reset --hard origin/main
 NODE_ENV=development npm ci
+npm run --silent version:release -- --env production   # reuse the tag staging pushed
 source ./.env && npm run db:push
 NODE_ENV=development NODE_OPTIONS=--max-old-space-size=896 npm run build
 sudo systemctl restart smart-erp
@@ -1631,6 +1636,71 @@ Notes:
 - Rollback: `git reset --hard <previous-sha> && npm ci && npm run build &&
   sudo systemctl restart smart-erp`. The **database** rollback is the nightly dump
   from Step 10 — `db:push` does not undo a dropped column.
+
+### 12.1.1 Version numbers — one release, one number for every environment
+
+Every build shows its version: next to the environment badge in the top-right corner of every
+screen, and under the login card (`v1.0.7`). `curl -s localhost:5001/api/version` answers the
+same thing for a script or a monitor (`/api/health` carries it too).
+
+Where the number lives:
+
+| | |
+| --- | --- |
+| Source of truth | `package.json` → `version` (mirrored in `package-lock.json`; the tool writes all three) |
+| Release marker | git tag `v<version>` on the commit that carries the number |
+| Read by | `server/app-version.ts` → `GET /api/version`, `GET /api/environment`, `/api/health` |
+| Written by | `scripts/version.ts`, called by both deploy scripts — never by hand |
+
+`deploy.sh` and `deploy-server.sh` release **before** they build, so the number in the app is
+the number of the code that is running:
+
+```bash
+npm run --silent version:release -- --env staging      # deploy.sh   (DEPLOY_ENV overrides)
+npm run --silent version:release -- --env production   # deploy-server.sh
+```
+
+The rule the tool applies:
+
+- **The commit has no `v<version>` tag** → it is a new release: bump the patch version
+  (`1.0.7` → `1.0.8`), commit `chore(release): v1.0.8`, tag `v1.0.8`, push commit **and** tag.
+- **The commit already carries `v<version>`** → the same release, deployed to a second box:
+  reuse the number and change nothing.
+
+That is what keeps the environments equal. Deploy staging first, then production **from the
+same commit** (`origin/main` at that moment): staging creates `v1.0.8`, production finds the tag
+and reports `1.0.8` too. A bump per deploy would leave production on `1.0.9` while staging says
+`1.0.8` from identical code.
+
+Verify, from anywhere that can reach both boxes:
+
+```bash
+npm run version:compare -- https://staging-url https://erp.smartlife-vn.com
+# http://localhost:5002   staging      v1.0.8
+# https://erp…            production   v1.0.8
+# OK: both environments are on v1.0.8.        (exit 0; exit 1 on any difference)
+```
+
+Notes and traps:
+
+- **The release commit is pushed from the deploy box.** On the Mac staging checkout that is
+  routine. On the VPS it normally never happens — production only ever reuses a tag staging
+  already pushed. If production is deploying a commit staging never saw and the `deploy` user
+  cannot push, the script **stops before `db:push` and before the build**, prints the two `git
+  push` commands to finish, and leaves the bump commit locally. Push it (or deploy that commit to
+  staging first) and re-run; the second run finds the tag and reuses it.
+- **A redeploy of the same commit does not increase the number.** That is deliberate: the version
+  identifies the code, not the deploy count. A new number appears with new code.
+- **Pick a bigger step only on purpose:** `npm run version:bump -- minor` (or `major`) writes the
+  files without committing; commit it with the feature, then deploy. Deploys themselves always
+  bump `patch`.
+- **Never hand-edit `version` to a number that is already tagged.** The checkout would look like
+  a release that exists elsewhere; `git tag -l 'v*' | sort -V | tail` shows the real sequence.
+- **Rollback:** `git reset --hard v1.0.7 && npm ci && npm run build && sudo systemctl restart
+  smart-erp` deploys that release again and the app reports `v1.0.7` again — the number follows
+  the code, so a rollback shows an older version, not a new one.
+- **Baseline:** the first versioned release is `v1.0.0` (tagged when this mechanism landed); the
+  first deploy of newer code becomes `1.0.1`.
 
 ## 12.2 Development machine A (your MacBook)
 
@@ -2092,6 +2162,8 @@ answer. A key **without** a passphrase that also sits in a cloud-synced folder i
 | `Error: SESSION_SECRET must be set in production` | `.env` missing the key or `EnvironmentFile` not loaded | fix Step 5, then `daemon-reload` + restart |
 | App answers on 5002 instead of 5001 | something else holds 5001 and `server/index.ts` walks forward | `sudo ss -ltnp \| grep 500` and free the port |
 | Top-right badge is a red `ENV?`, login says "Environment unknown" | `APP_ENV` missing or misspelled in the server's `.env` (this is the safe default, not a bug) | add `APP_ENV=production` (or `staging`) to `/opt/SmartERP/.env`, `sudo systemctl restart smart-erp`; `curl -s localhost:5001/api/environment` confirms |
+| Staging and production show different versions in the top-right corner | the two boxes were not deployed from the same commit (one is still on the previous release) | deploy both from the same `origin/main`; `npm run version:compare -- <staging-url> <prod-url>` names the difference and exits 1 |
+| Deploy stops with "The bump commit and the vX.Y.Z tag exist in this checkout but NOT on origin" | the release step could not push (no write access, or a network/auth failure) | push the printed commit + tag from a checkout that may push, then re-run the deploy — it will find the tag and reuse the version |
 | No `db_<date>_03xx.dump` in the morning; the newest dumps are the ones made by hand during setup | the 03:00 cron entry was never installed (Step 10.6 skipped, or the `grep -v` trap made that block a no-op), or it went into `root`'s crontab so `rclone` had no token, or `deploy/backup.sh` lost `+x` on a `git pull` | `crontab -l`; `ls -l /opt/SmartERP/deploy/backup.sh`; `tail -40 /opt/SmartERP/logs/backup.log`; `sudo grep CRON /var/log/syslog \| tail -20`; `ls -l /opt/SmartERP/backups` |
 | `logs/backup.log` missing although `crontab -l` shows the entry | the shell redirect `>> /opt/SmartERP/logs/backup.log` cannot create a *directory*; with `logs/` absent cron's command fails before the script starts, and the job looks like it never ran | `mkdir -p /opt/SmartERP/logs`, then wait a night or run `bash /opt/SmartERP/deploy/backup.sh` by hand |
 | `crontab -l` shows only a probe/test line and the backup line vanished | `crontab /tmp/file` **replaces** the entire table — a one-line test file silently deletes every existing job | reinstall from Step 10.6, and add probes with `{ crontab -l; echo '…'; } \| crontab -`; `crontab -l \| wc -l` must be `1` afterwards |

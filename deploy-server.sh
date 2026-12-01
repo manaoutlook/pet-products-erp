@@ -40,6 +40,16 @@ git reset --hard "origin/$BRANCH"
 echo "==> Installing dependencies (dev deps included: db:push and build need them)"
 NODE_ENV=development npm ci
 
+echo "==> Releasing a version for this deployment"
+# AI Agent Note - same step as `deploy.sh`, and the same ordering rule: release BEFORE the build,
+# because the build is what freezes the reported version into the running app.
+# Normally this prints "already released ... (no bump)": staging deployed the same commit first
+# and pushed the `vX.Y.Z` tag, so production must reuse it rather than invent vX.Y.Z+1 - that is
+# what keeps both environments on one version. It only creates a release here when production is
+# deploying a commit staging never saw; that needs a push to origin, so the script stops with
+# instructions if this box has no write access instead of shipping an unreachable version.
+npm run --silent version:release -- --env "${DEPLOY_ENV:-production}" --branch "$BRANCH"
+
 echo "==> Applying the schema to the production database"
 set -a
 # shellcheck disable=SC1091

@@ -22,6 +22,8 @@ export interface EnvironmentSnapshot {
   info: EnvironmentInfo;
   /** The address the user typed, as the server saw it (`localhost:5002`). */
   host: string | null;
+  /** The release the server is running (`1.0.7`). Same value on every environment. */
+  version: string | null;
   /** True until the first answer arrives. */
   isLoading: boolean;
   /** True when the request failed: `info` is then `unknown`, not a claim. */
@@ -32,6 +34,8 @@ interface EnvironmentResponse {
   environment: EnvironmentName;
   host: string | null;
   nodeEnv: string | null;
+  /** Omitted by a server older than the version banner; callers must tolerate it. */
+  version?: string | null;
 }
 
 const UNKNOWN = environmentInfo("unknown");
@@ -57,6 +61,7 @@ export function useEnvironment(): EnvironmentSnapshot {
   return {
     info: data ? environmentInfo(data.environment) : UNKNOWN,
     host: data?.host ?? null,
+    version: data?.version ?? null,
     isLoading,
     isError,
   };

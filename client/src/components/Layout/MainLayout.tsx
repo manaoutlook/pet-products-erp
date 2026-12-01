@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import Sidebar from "./Sidebar";
 import { CompanyHeader } from "@/components/company/CompanyHeader";
 import { EnvironmentBadge } from "./EnvironmentBadge";
+import { AppVersion } from "./AppVersion";
 import { useCompanyInfo } from "@/hooks/use-company";
 import { usePermissions } from "@/hooks/use-permissions";
 
@@ -50,8 +51,14 @@ function MainLayout({ children }: MainLayoutProps) {
           // The band is shown to everyone, but the "complete the profile" link only leads
           // somewhere for a role that may actually open the Company Profile screen.
           editable={hasPermission("companyProfile", "read")}
-          // Top-right of the only bar every screen shares: "which system am I on?".
-          trailing={<EnvironmentBadge />}
+          // Top-right of the only bar every screen shares: "which system am I on?" and which
+          // release it is running. The version rides along so a screenshot answers both.
+          trailing={
+            <span className="flex items-center gap-2">
+              <AppVersion className="hidden sm:inline" />
+              <EnvironmentBadge />
+            </span>
+          }
         />
         {children}
       </main>
