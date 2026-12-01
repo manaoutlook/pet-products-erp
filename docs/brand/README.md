@@ -104,11 +104,17 @@ Currently wired up:
 - `client/index.html` — `<link rel="icon">` (SVG first, `.ico` fallback),
   `apple-touch-icon`, and `theme-color: #0B2A47` so mobile browser chrome matches the ink.
 - `client/src/components/Layout/Sidebar.tsx` — the mark in the sidebar header, replacing
-  the `SE` initials box. It swaps to the reversed cut on `resolvedTheme === "dark"`,
-  because the sidebar is white in light mode and near-black in dark mode and neither cut
-  works on both.
+  the `SE` initials box. It is always the **full-colour** mark, in both themes. The frame is
+  ink navy and the dark sidebar is near-black, so in dark mode the logo sits on a white
+  `rounded-md` plate — a brand badge, which is invisible against the white light-mode
+  sidebar. The alternative, swapping to `smarterp-mark-reversed.svg` on dark, was rejected:
+  it renders the brand as flat white and throws the colour away.
 - `client/src/config/branding.ts` — `BRAND_LOGO_MARK` / `BRAND_LOGO_MARK_REVERSED`, and
   the header now reads `BRAND_NAME` instead of a hard-coded string.
+
+Use the reversed cut only on surfaces that cannot take a plate — a dark email header, a
+solid-ink banner, a photo overlay. Anywhere you control the background, put the colour mark
+on white instead.
 
 To change the mark: edit `src/generate_brand.py`, re-run it, then copy the result across.
 

@@ -24,9 +24,11 @@ export const BRAND_WEBSITE = 'www.smarterp.com';
  * The master copies and the generator are in docs/brand/ - regenerate there and copy into
  * client/public/brand/; never hand-edit the file the app loads.
  *
- * The sidebar sits on white in light mode and on near-black navy in dark mode, so it needs
- * BOTH cuts: the full-colour mark is unreadable on the dark sidebar and the all-white
- * reversed cut is invisible on the light one.
+ * BRAND_LOGO_MARK is the full-colour mark and it is the one the UI uses, on light and dark
+ * surfaces alike: the dark sidebar puts it on a white plate rather than switching to
+ * BRAND_LOGO_MARK_REVERSED, so the brand keeps its colour instead of going flat white.
+ * The reversed cut is for surfaces that cannot take a plate - a dark email header, a
+ * solid-ink banner, a photo overlay.
  */
 export const BRAND_LOGO_MARK = '/brand/smarterp-mark.svg';
 export const BRAND_LOGO_MARK_REVERSED = '/brand/smarterp-mark-reversed.svg';

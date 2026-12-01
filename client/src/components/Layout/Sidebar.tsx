@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useTheme } from "@/components/theme-provider";
-import { BRAND_NAME, BRAND_LOGO_MARK, BRAND_LOGO_MARK_REVERSED } from "@/config/branding";
+import { BRAND_NAME, BRAND_LOGO_MARK } from "@/config/branding";
 import {
   LayoutDashboard,
   Package,
@@ -345,17 +345,14 @@ function Sidebar() {
     <div className="flex flex-col w-64 bg-sidebar border-r border-sidebar-border">
       <div className="flex items-center gap-3 px-5 py-4 border-b border-sidebar-border">
         {/*
-          The real mark, not the "SE" initials box it replaced. Two files because the
-          sidebar is white in light mode and near-black navy in dark mode: the colour mark
-          disappears on the dark sidebar and the all-white reversed cut is invisible on the
-          light one, so the swap follows the theme.
+          Always the FULL-COLOUR mark - never the one-colour reversed cut. The mark's
+          frame is ink navy, which disappears on the near-black dark sidebar, so the logo
+          sits on a white plate that reads as a brand badge against the dark surface and is
+          invisible against the light one. One file, exact brand colour in both themes.
         */}
-        <img
-          src={resolvedTheme === "dark" ? BRAND_LOGO_MARK_REVERSED : BRAND_LOGO_MARK}
-          alt=""
-          aria-hidden="true"
-          className="h-9 w-9 shrink-0 select-none"
-        />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white p-1">
+          <img src={BRAND_LOGO_MARK} alt="" aria-hidden="true" className="h-full w-full select-none" />
+        </span>
         <div>
           <h1 className="text-lg font-bold tracking-tight text-sidebar-foreground">{BRAND_NAME}</h1>
           <p className="text-caption text-muted-foreground">Enterprise Suite</p>
