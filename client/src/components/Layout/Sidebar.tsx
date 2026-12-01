@@ -6,6 +6,7 @@ import { useUser } from "@/hooks/use-user";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useTheme } from "@/components/theme-provider";
 import { BRAND_NAME, BRAND_LOGO_MARK } from "@/config/branding";
+import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import {
   LayoutDashboard,
   Package,
@@ -387,6 +388,8 @@ function Sidebar() {
             {resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
         </div>
+        {/* Everyone can change their own password, whatever their role shows above. */}
+        <ChangePasswordDialog />
         <Button
           variant="outline"
           className="w-full"

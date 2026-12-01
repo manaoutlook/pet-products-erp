@@ -13,6 +13,7 @@ import { promisify } from "util";
 import { users, roles } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
+import { changePasswordSchema, PASSWORD_POLICY_SUMMARY } from "@shared/password-policy";
 
 const scryptAsync = promisify(scrypt);
 
@@ -393,6 +394,88 @@ export function setupAuth(app: Express) {
       suggestion: "Please log in to access this resource"
     });
   });
+
+  /**
+   * Change your own password.
+   *
+   * AI Agent Note: this is the only password path available to a non-admin, and it is
+   * deliberately not `PUT /api/users/:id` - that route needs the `users` permission, so a
+   * cashier could never change their own password through it, and granting `users` to fix
+   * that would also hand them the whole staff list. Everyone may change exactly their own
+   * password: the row updated is always `req.user.id`, never an id from the body.
+   *
+   * The current password is required and verified against the stored scrypt envelope, so a
+   * stolen open session cannot be turned into a permanent takeover without knowing it.
+   * Session is left alive on purpose - the operator stays signed in on the screen they are
+   * already using, and the new password governs the next login.
+   */
+  app.post("/api/user/change-password", async (req, res) => {
+    const currentUser = req.user;
+    if (!req.isAuthenticated() || !currentUser) {
+      return res.status(401).json({
+        message: "Not logged in",
+        suggestion: "Please log in to access this resource"
+      });
+    }
+
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: parsed.error.issues[0]?.message ?? "Invalid password",
+        suggestion: PASSWORD_POLICY_SUMMARY
+      });
+    }
+
+    const { currentPassword, newPassword } = parsed.data;
+
+    try {
+      const [user] = await db
+        .select({ id: users.id, password: users.password })
+        .from(users)
+        .where(eq(users.id, currentUser.id))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).json({
+          message: "User not found",
+          suggestion: "Your account may have been removed. Please log in again."
+        });
+      }
+
+      // Never log either password. A wrong current password is the operator's typo, not an
+      // error worth a stack trace.
+      const matches = await crypto.compare(currentPassword, user.password);
+      if (!matches) {
+        console.warn("[auth] password change rejected for user", currentUser.id, "- current password did not match");
+        return res.status(400).json({
+          message: "Current password is incorrect",
+          suggestion: "Please re-enter the password you used to log in."
+        });
+      }
+
+      const hashedPassword = await crypto.hash(newPassword);
+      await db
+        .update(users)
+        .set({ password: hashedPassword, updatedAt: new Date() })
+        .where(eq(users.id, currentUser.id));
+
+      console.log("[auth] password changed for user", currentUser.id);
+
+      return res.json({ message: "Password updated successfully" });
+    } catch (error) {
+      console.error(
+        "[auth] password change failed for user",
+        currentUser.id,
+        ":",
+        error instanceof Error ? error.message : "unknown error",
+      );
+      return res.status(500).json({
+        message: "Failed to update password",
+        suggestion: "Please try again. If the problem persists, contact support."
+      });
+    }
+  });
+
 
   // Setup admin user
   setupAdmin().catch(console.error);

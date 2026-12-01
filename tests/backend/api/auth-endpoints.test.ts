@@ -198,6 +198,150 @@ describe('auth endpoints', () => {
         await setupAdmin();
         expect(await db.select().from(users).where(eq(users.username, 'admin'))).toHaveLength(1);
     });
+
+    describe('changing your own password', () => {
+        const STRONG_PASSWORD = 'NewSecurePass1!';
+
+        async function loginAsTestAdmin(): Promise<string> {
+            const login = await request(baseUrl, '/api/login', {
+                method: 'POST',
+                body: { username: 'test_admin', password: 'test123' },
+            });
+            expect(login.status).toBe(200);
+            return sessionCookie(login.cookies);
+        }
+
+        function changePassword(cookie: string | undefined, body: unknown) {
+            return request(baseUrl, '/api/user/change-password', { method: 'POST', body, cookie });
+        }
+
+        it('swaps the login credential, keeps the session and hashes the new password', async () => {
+            const cookie = await loginAsTestAdmin();
+
+            const change = await changePassword(cookie, {
+                currentPassword: 'test123',
+                newPassword: STRONG_PASSWORD,
+                confirmPassword: STRONG_PASSWORD,
+            });
+
+            expect(change.status).toBe(200);
+            expect(change.json).toEqual({ message: 'Password updated successfully' });
+
+            // Staying signed in matters: the operator is mid-shift, not at the login screen.
+            expect((await request(baseUrl, '/api/user', { cookie })).status).toBe(200);
+
+            // The row is re-hashed with the server's envelope, never stored in the clear.
+            const [row] = await db.select().from(users).where(eq(users.username, 'test_admin'));
+            expect(row.password).not.toBe(STRONG_PASSWORD);
+            expect(row.password).toContain('.');
+            await expect(crypto.compare(STRONG_PASSWORD, row.password)).resolves.toBe(true);
+
+            // The new password is what the login screen now accepts.
+            const relogin = await request(baseUrl, '/api/login', {
+                method: 'POST',
+                body: { username: 'test_admin', password: STRONG_PASSWORD },
+            });
+            expect(relogin.status).toBe(200);
+        });
+
+        it('stops accepting the old password after the change', async () => {
+            const cookie = await loginAsTestAdmin();
+
+            await changePassword(cookie, {
+                currentPassword: 'test123',
+                newPassword: STRONG_PASSWORD,
+                confirmPassword: STRONG_PASSWORD,
+            });
+
+            const oldLogin = await request(baseUrl, '/api/login', {
+                method: 'POST',
+                body: { username: 'test_admin', password: 'test123' },
+            });
+            expect(oldLogin.status).toBe(400);
+        });
+
+        it.each([
+            ['too short', 'Short1!Aa'],
+            ['without an uppercase letter', 'lowercase123!'],
+            ['without a lowercase letter', 'UPPERCASE123!'],
+            ['without a number', 'NoNumberHere!'],
+            ['without a special character', 'NoSpecial12345'],
+        ])('refuses a new password %s', async (_label, newPassword) => {
+            const cookie = await loginAsTestAdmin();
+
+            const change = await changePassword(cookie, {
+                currentPassword: 'test123',
+                newPassword,
+                confirmPassword: newPassword,
+            });
+
+            expect(change.status).toBe(400);
+            expect(change.json.message).toMatch(/Password must/);
+            expect(change.json.suggestion).toContain('12 characters');
+        });
+
+        it('refuses the current password when it is mistyped', async () => {
+            const cookie = await loginAsTestAdmin();
+
+            const change = await changePassword(cookie, {
+                currentPassword: 'not-my-password',
+                newPassword: STRONG_PASSWORD,
+                confirmPassword: STRONG_PASSWORD,
+            });
+
+            expect(change.status).toBe(400);
+            expect(change.json.message).toBe('Current password is incorrect');
+
+            // Nothing was written: the old password still works.
+            const [row] = await db.select().from(users).where(eq(users.username, 'test_admin'));
+            await expect(crypto.compare('test123', row.password)).resolves.toBe(true);
+        });
+
+        it('refuses a confirmation that does not match', async () => {
+            const cookie = await loginAsTestAdmin();
+
+            const change = await changePassword(cookie, {
+                currentPassword: 'test123',
+                newPassword: STRONG_PASSWORD,
+                confirmPassword: `${STRONG_PASSWORD}x`,
+            });
+
+            expect(change.status).toBe(400);
+            expect(change.json.message).toBe('The two passwords do not match');
+        });
+
+        it('refuses re-using the current password as the new one', async () => {
+            const cookie = await loginAsTestAdmin();
+
+            await changePassword(cookie, {
+                currentPassword: 'test123',
+                newPassword: STRONG_PASSWORD,
+                confirmPassword: STRONG_PASSWORD,
+            });
+
+            const change = await changePassword(cookie, {
+                currentPassword: STRONG_PASSWORD,
+                newPassword: STRONG_PASSWORD,
+                confirmPassword: STRONG_PASSWORD,
+            });
+
+            expect(change.status).toBe(400);
+            expect(change.json.message).toBe(
+                'The new password must be different from the current password',
+            );
+        });
+
+        it('requires a session - the password changed is always the caller\'s own', async () => {
+            const change = await changePassword(undefined, {
+                currentPassword: 'test123',
+                newPassword: STRONG_PASSWORD,
+                confirmPassword: STRONG_PASSWORD,
+            });
+
+            expect(change.status).toBe(401);
+            expect(change.json.message).toBe('Not logged in');
+        });
+    });
 });
 
 
