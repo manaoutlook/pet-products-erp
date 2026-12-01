@@ -12,6 +12,8 @@ import { setupVite, serveStatic, log } from "./vite";
 import { errorHandler } from "./error-handler";
 import { apiLimiter } from "./rate-limit";
 import { APP_ENV_VAR, environmentInfo } from "@shared/environment";
+import { appVersion } from "./app-version";
+import { registerVersionRoutes } from "./version-routes";
 
 // `tsx watch` and `node dist/index.js` both end silently when the process dies
 // from an unhandled error, and under `tsx watch` the supervisor then just sits
@@ -66,12 +68,15 @@ app.use(apiLimiter);
 app.get("/api/health", async (_req, res) => {
   try {
     await db.execute(sql`select 1`);
-    res.json({ status: "ok", db: "up", uptime: process.uptime() });
+    // `version` so `check_prod.sh` / `deploy-server.sh` print the release that is actually
+    // running, from the same response they already parse.
+    res.json({ status: "ok", db: "up", uptime: process.uptime(), version: appVersion() });
   } catch (error) {
     res.status(503).json({
       status: "error",
       db: "down",
       message: error instanceof Error ? error.message : String(error),
+      version: appVersion(),
     });
   }
 });
@@ -91,8 +96,15 @@ app.get("/api/environment", (req, res) => {
     environment: info.name,
     host: req.get("host") ?? null,
     nodeEnv: process.env.NODE_ENV ?? null,
+    // The release this process is running. Travels with the code, not with `.env`, so staging
+    // and production deployed from the same commit answer the same value - `npm run
+    // version:compare -- <staging-url> <production-url>` is the check for that.
+    version: appVersion(),
   });
 });
+
+// `GET /api/version` on its own, for monitors and the deploy scripts that only need the number.
+registerVersionRoutes(app);
 
 app.use((req, res, next) => {
   const start = Date.now();

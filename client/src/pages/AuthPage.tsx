@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/form";
 import { Loader2, AlertCircle } from "lucide-react";
 import { EnvironmentNotice } from "@/components/Layout/EnvironmentBadge";
+import { AppVersion } from "@/components/Layout/AppVersion";
 
 interface AuthError {
   message: string;
@@ -151,6 +152,8 @@ function AuthPage() {
             </Form>
           </CardContent>
         </Card>
+        {/* The release, before anyone has a session: "which build am I reporting a bug on?" */}
+        <AppVersion className="block text-center" />
       </div>
     </div>
   );

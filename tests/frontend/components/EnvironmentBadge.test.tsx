@@ -18,6 +18,7 @@ const environmentState = vi.hoisted(() => ({
     value: {
         info: {} as unknown,
         host: null as string | null,
+        version: '1.0.7' as string | null,
         isLoading: false,
         isError: false,
     },
@@ -31,6 +32,7 @@ function useEnvironment(name: string, host: string | null = 'localhost:5002') {
     environmentState.value = {
         info: environmentInfo(name),
         host,
+        version: '1.0.7',
         isLoading: false,
         isError: false,
     };
@@ -107,6 +109,7 @@ describe('EnvironmentBadge', () => {
         environmentState.value = {
             info: environmentInfo(undefined),
             host: null,
+            version: null,
             isLoading: true,
             isError: false,
         };

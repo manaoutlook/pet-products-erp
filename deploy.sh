@@ -38,6 +38,17 @@ echo "==> Installing dependencies"
 #     explicitly so the script behaves the same whatever it is launched from.
 NODE_ENV=development npm ci
 
+echo "==> Releasing a version for this deployment"
+# AI Agent Note - do not move this below `npm run build`, and do not drop it.
+# `scripts/version.ts release` bumps the patch version in package.json, commits that one-line
+# change as `chore(release): vX.Y.Z`, tags it and pushes both. Building afterwards is what makes
+# the app report the version of the code that is actually running.
+# A commit that already carries its `vX.Y.Z` tag (because staging released it first) is reused
+# unchanged - that is the only way production and staging can answer the same version. If the
+# push fails the script stops here, before `db:push` and before the build, so a half-released
+# version never reaches the running app.
+npm run --silent version:release -- --env "${DEPLOY_ENV:-staging}" --branch "$BRANCH"
+
 echo "==> Applying the schema to the production database"
 # `db:push` is the only schema mechanism in this project (the SQL journal under
 # migrations/ is reference only). It prompts before anything destructive, so it
@@ -54,3 +65,5 @@ npm run build
 echo "==> Restarting"
 ./stop_prod.sh
 ./start_prod.sh
+
+echo "==> Deployed version: $(npm run --silent version:show)"

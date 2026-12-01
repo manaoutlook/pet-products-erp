@@ -2,7 +2,9 @@
 
 This folder is a **second checkout** of the same repository. It shares git history
 with the development checkout (`../pet-products-erp`) but has its own runtime
-state. Nothing here is committed; this instance never commits.
+state. Code is never written here by hand — `./deploy.sh` is the only thing that
+commits, and the only commit it makes is the automated `chore(release): vX.Y.Z`
+version bump described below, which it pushes to `origin/main`.
 
 > **This checkout is STAGING, not production.** The live system is the Ubuntu VPS
 > (`https://erp.smartlife-vn.com`, folder `/opt/SmartERP`, systemd unit `smart-erp`).
@@ -48,11 +50,20 @@ Local-only state that git does not manage: `.env`, `uploads/`, `dist/`,
 ```bash
 ./start_prod.sh     # start only this instance (waits for /api/health)
 ./stop_prod.sh      # stop only this instance
-./deploy.sh         # fetch origin/main, install, db:push, build, restart
+./deploy.sh         # fetch origin/main, install, release a version, db:push, build, restart
 ```
 
 `./start_prod.sh` prints `Database: smart_erp_prod` before starting — check that
 line every time. It must say `smart_erp_prod`, never `smart_erp`.
+
+**Version numbers.** `./deploy.sh` bumps the app version before it builds: an untagged
+commit becomes `v1.0.1` (commit `chore(release): v1.0.1` + git tag, pushed to
+`origin/main`), while a commit that already carries its tag is deployed unchanged. That
+is what makes staging and production report the same version, so **deploy staging first,
+then production from the same commit**. The number is next to the environment badge on
+every screen and under the login card; `curl -s localhost:5002/api/version` answers it too,
+and `npm run version:compare -- <staging-url> <prod-url>` exits 1 if the two boxes differ.
+Full rules: `docs/PRODUCTION_SERVER.md` §12.1.1.
 
 **Always start production with `./start_prod.sh`, not a bare `npm start`.**
 `npm start` inherits the environment of whatever terminal you are in, and the
