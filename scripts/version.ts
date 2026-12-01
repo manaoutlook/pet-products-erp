@@ -120,11 +120,14 @@ function currentBranch(): string {
 }
 
 function assertCleanTree(): void {
-  const dirty = git(["status", "--porcelain"]);
+  // Tracked files only: `git add -- package.json package-lock.json` cannot pick up an untracked
+  // file, and a stray spreadsheet or dump on a server must not block every deploy. A modified
+  // tracked file still blocks, because the bump commit would then be mixed with someone's edit.
+  const dirty = git(["status", "--porcelain", "--untracked-files=no"]);
   if (dirty) {
     throw new Error(
-      "The working tree has uncommitted changes. A release commit must contain only the version " +
-        `bump; commit or stash these files first:\n${dirty}`,
+      "The working tree has uncommitted changes to tracked files. A release commit must contain " +
+        `only the version bump; commit or stash these first:\n${dirty}`,
     );
   }
 }
