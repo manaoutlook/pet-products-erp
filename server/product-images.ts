@@ -1,9 +1,9 @@
 /**
- * Product picture storage.
+ * Product + master data picture storage.
  *
- * The browsers sends a picture as a base64 data URL (`data:image/png;base64,....`),
- * this module validates it, writes it to `uploads/products/` and returns the short
- * public URL (`/uploads/products/<file>`) that the products table stores.
+ * The browser sends a picture as a base64 data URL (`data:image/png;base64,....`),
+ * this module validates it, writes it to disk and returns the short public URL
+ * (`/uploads/<folder>/<file>`) that the record stores.
  *
  * AI Agent Note: the URL is stored in the database, the bytes are not. Ten gallery
  * pictures at a few hundred KB each would otherwise be re-sent with every product
@@ -24,6 +24,9 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** Public URL prefix of the upload directory; also used to recognise stored files. */
 export const PRODUCT_IMAGE_URL_PREFIX = "/uploads/products/";
 
+/** Public URL prefix of the master data pictures (categories, brands, supplier logos). */
+export const MASTER_DATA_IMAGE_URL_PREFIX = "/uploads/master-data/";
+
 const EXTENSION_BY_MIME: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/jpg": "jpg",
@@ -37,6 +40,9 @@ export const PRODUCT_IMAGE_TYPES = Object.keys(EXTENSION_BY_MIME);
 
 /** Absolute directory the pictures are written to (created on first upload). */
 export const productImagesDir = path.resolve(process.cwd(), "uploads", "products");
+
+/** Absolute directory for category/brand pictures and supplier logos. */
+export const masterDataImagesDir = path.resolve(process.cwd(), "uploads", "master-data");
 
 /** An upload the user can fix (wrong format, too large) as opposed to a crash. */
 export class ProductImageError extends Error {
@@ -58,12 +64,28 @@ export function isProductImageUrl(value: string): boolean {
 }
 
 /**
- * Persist one base64 data URL and return its public URL.
+ * True for master data pictures: an upload URL from this module, or an external
+ * http(s) image (e.g. a brand logo hosted by the supplier).
+ */
+export function isMasterDataImageUrl(value: string): boolean {
+  return (
+    value.startsWith(MASTER_DATA_IMAGE_URL_PREFIX) ||
+    /^https?:\/\//i.test(value)
+  );
+}
+
+/**
+ * Persist one base64 data URL into `directory` and return its public URL
+ * (`urlPrefix` + file name).
  *
  * Throws `ProductImageError` when the payload is not a supported image so the route
  * can answer 400 instead of 500.
  */
-export async function saveProductImage(dataUrl: string): Promise<string> {
+async function saveImage(
+  dataUrl: string,
+  directory: string,
+  urlPrefix: string
+): Promise<string> {
   const match = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(dataUrl.trim());
 
   if (!match) {
@@ -96,12 +118,27 @@ export async function saveProductImage(dataUrl: string): Promise<string> {
     );
   }
 
-  await fs.mkdir(productImagesDir, { recursive: true });
+  await fs.mkdir(directory, { recursive: true });
 
   // Timestamp first so the directory sorts chronologically; the UUID keeps two
   // uploads in the same millisecond apart.
   const fileName = `${Date.now()}-${randomUUID()}.${extension}`;
-  await fs.writeFile(path.join(productImagesDir, fileName), buffer);
+  await fs.writeFile(path.join(directory, fileName), buffer);
 
-  return `${PRODUCT_IMAGE_URL_PREFIX}${fileName}`;
+  return `${urlPrefix}${fileName}`;
+}
+
+/**
+ * Persist one product picture and return its public URL.
+ */
+export function saveProductImage(dataUrl: string): Promise<string> {
+  return saveImage(dataUrl, productImagesDir, PRODUCT_IMAGE_URL_PREFIX);
+}
+
+/**
+ * Persist one master data picture (category picture, brand picture, supplier logo)
+ * and return its public URL.
+ */
+export function saveMasterDataImage(dataUrl: string): Promise<string> {
+  return saveImage(dataUrl, masterDataImagesDir, MASTER_DATA_IMAGE_URL_PREFIX);
 }

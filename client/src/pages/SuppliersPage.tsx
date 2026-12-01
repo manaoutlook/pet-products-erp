@@ -44,6 +44,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Plus, Pencil, Trash2, AlertCircle, Eye, Download, Upload } from "lucide-react";
 import { usePermissions } from "@/hooks/use-permissions";
 import { MasterDataImportDialog } from "@/components/master-data/MasterDataImportDialog";
+import { MasterDataImageField } from "@/components/master-data/MasterDataImageField";
 import {
   MasterDataBulkDeleteDialog,
   MasterDataBulkDeleteToolbar,
@@ -88,6 +89,16 @@ function SuppliersPage() {
             <DialogTitle>Supplier Details</DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
+            {supplier.imageUrl && (
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Logo</label>
+                <img
+                  src={supplier.imageUrl}
+                  alt={supplier.name}
+                  className="mt-1 h-24 w-40 rounded-md border bg-muted object-contain p-1"
+                />
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Supplier Name</label>
@@ -127,6 +138,7 @@ function SuppliersPage() {
       name: "",
       contactInfo: "",
       address: "",
+      imageUrl: null,
     },
   });
 
@@ -224,6 +236,7 @@ function SuppliersPage() {
       name: "",
       contactInfo: "",
       address: "",
+      imageUrl: null,
     });
     setDialogOpen(true);
   };
@@ -234,6 +247,7 @@ function SuppliersPage() {
       name: supplier.name,
       contactInfo: supplier.contactInfo,
       address: supplier.address,
+      imageUrl: supplier.imageUrl ?? null,
     });
     setDialogOpen(true);
   };
@@ -394,6 +408,24 @@ function SuppliersPage() {
                         </FormItem>
                       )}
                     />
+                    <FormField
+                      control={form.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <MasterDataImageField
+                              label="Supplier Logo (optional)"
+                              description="Shown on the supplier list, in the details and on purchase orders."
+                              variant="logo"
+                              value={field.value}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <Button variant={editingSupplier ? 'update' : 'create'}
                       type="submit"
                       className="w-full"
@@ -511,7 +543,18 @@ function SuppliersPage() {
                         />
                       </TableCell>
                     )}
-                    <TableCell className="font-medium">{supplier.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {supplier.imageUrl && (
+                          <img
+                            src={supplier.imageUrl}
+                            alt={supplier.name}
+                            className="h-8 w-14 rounded border bg-muted object-contain p-0.5"
+                          />
+                        )}
+                        <span className="font-medium">{supplier.name}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>{supplier.contactInfo}</TableCell>
                     <TableCell>{supplier.address}</TableCell>
                     <TableCell>

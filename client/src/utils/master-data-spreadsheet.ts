@@ -26,7 +26,9 @@ export type MasterDataFieldKey =
   | "parent"
   // suppliers
   | "contactInfo"
-  | "address";
+  | "address"
+  // every kind (category picture / brand picture / supplier logo)
+  | "imageUrl";
 
 export interface MasterDataFieldDefinition {
   key: MasterDataFieldKey;
@@ -70,6 +72,20 @@ const DESCRIPTION_FIELD: MasterDataFieldDefinition = {
   sample: "",
 };
 
+/**
+ * The optional picture/logo column. The cell holds the URL the record should
+ * point at - either an upload (`/uploads/master-data/...`) or an external
+ * http(s) image - because a spreadsheet cannot carry the picture itself. An
+ * empty cell leaves the stored picture alone, the same rule as the other
+ * optional columns.
+ */
+const IMAGE_URL_FIELD: MasterDataFieldDefinition = {
+  key: "imageUrl",
+  label: "Picture URL",
+  aliases: ["pictureurl", "imageurl", "picture", "image", "photourl", "photo", "logourl", "logo"],
+  sample: "https://example.com/picture.png",
+};
+
 export const MASTER_DATA: Record<MasterDataKind, MasterDataDefinition> = {
   categories: {
     kind: "categories",
@@ -92,6 +108,7 @@ export const MASTER_DATA: Record<MasterDataKind, MasterDataDefinition> = {
         aliases: ["parentcategory", "parentcategoryname", "parent", "parentname", "subcategoryof", "under"],
         sample: "Dogs",
       },
+      { ...IMAGE_URL_FIELD, label: "Picture URL" },
     ],
   },
   brands: {
@@ -109,6 +126,7 @@ export const MASTER_DATA: Record<MasterDataKind, MasterDataDefinition> = {
         aliases: ["description", "branddescription", "notes", "note", "details", "desc"],
         sample: "Dog food brand",
       },
+      { ...IMAGE_URL_FIELD, label: "Picture URL" },
     ],
   },
   suppliers: {
@@ -134,6 +152,7 @@ export const MASTER_DATA: Record<MasterDataKind, MasterDataDefinition> = {
         required: true,
         sample: "12 Nguyen Hue, District 1, HCMC",
       },
+      { ...IMAGE_URL_FIELD, label: "Logo URL" },
     ],
   },
 };
@@ -301,17 +320,20 @@ export interface ExportableCategory {
   description?: string | null;
   parentId?: number | null;
   parent?: { name: string | null } | null;
+  imageUrl?: string | null;
 }
 
 export interface ExportableBrand {
   name: string;
   description?: string | null;
+  imageUrl?: string | null;
 }
 
 export interface ExportableSupplier {
   name: string;
   contactInfo?: string | null;
   address?: string | null;
+  imageUrl?: string | null;
 }
 
 /**
@@ -352,6 +374,7 @@ const EXPORT_CELL: Record<
   parent: (row, options) => parentNameOf(row, options),
   contactInfo: (row) => toCellText(row.contactInfo),
   address: (row) => toCellText(row.address),
+  imageUrl: (row) => toCellText(row.imageUrl),
 };
 
 /**

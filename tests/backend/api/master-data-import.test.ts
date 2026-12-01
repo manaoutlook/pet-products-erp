@@ -256,6 +256,95 @@ describe('Master Data Import & Bulk Delete', () => {
         });
     });
 
+    /**
+     * The optional picture column of the spreadsheet holds a URL (an upload from
+     * POST /api/master-data/images or an external http(s) image). Like the other
+     * optional columns, an empty cell keeps the stored picture.
+     */
+    describe('Picture URLs in the import file', () => {
+        const UPLOADED = '/uploads/master-data/1700000000-abc.png';
+        const EXTERNAL = 'https://cdn.example.com/logo.png';
+
+        it('stores the category picture from the file', async () => {
+            const result = await importCategories([
+                { name: 'Dogs', description: '', parent: '', imageUrl: UPLOADED },
+            ]);
+
+            expect(result.errors).toEqual([]);
+
+            const [category] = await db
+                .select()
+                .from(categories)
+                .where(eq(categories.name, 'Dogs'));
+            expect(category.imageUrl).toBe(UPLOADED);
+        });
+
+        it('accepts an external picture URL for a brand', async () => {
+            const result = await importBrands([
+                { name: 'Pedigree', description: '', imageUrl: EXTERNAL },
+            ]);
+
+            expect(result.created).toBe(1);
+
+            const [brand] = await db
+                .select()
+                .from(brands)
+                .where(eq(brands.name, 'Pedigree'));
+            expect(brand.imageUrl).toBe(EXTERNAL);
+        });
+
+        it('stores the supplier logo from the file', async () => {
+            const result = await importSuppliers([
+                {
+                    name: 'Acme Trading',
+                    contactInfo: '0901234567',
+                    address: 'HCMC',
+                    imageUrl: UPLOADED,
+                },
+            ]);
+
+            expect(result.created).toBe(1);
+
+            const [supplier] = await db
+                .select()
+                .from(suppliers)
+                .where(eq(suppliers.name, 'Acme Trading'));
+            expect(supplier.imageUrl).toBe(UPLOADED);
+        });
+
+        it('keeps the stored picture when the cell is empty', async () => {
+            const [existing] = await db
+                .insert(brands)
+                .values({ name: 'Pedigree', description: 'Dog food brand', imageUrl: UPLOADED })
+                .returning();
+
+            const result = await importBrands([
+                { name: 'Pedigree', description: 'Updated', imageUrl: '' },
+            ]);
+
+            expect(result.updated).toBe(1);
+
+            const [updated] = await db
+                .select()
+                .from(brands)
+                .where(eq(brands.id, existing.id));
+            expect(updated.description).toBe('Updated');
+            expect(updated.imageUrl).toBe(UPLOADED);
+        });
+
+        it('rejects a row whose picture cell is not an image URL', async () => {
+            const result = await importBrands([
+                { name: 'Pedigree', description: '', imageUrl: '/etc/passwd' },
+            ]);
+
+            expect(result.created).toBe(0);
+            expect(result.errors[0]?.message).toMatch(/must be an upload .* or an http\(s\) URL/i);
+
+            const rows = await db.select().from(brands);
+            expect(rows).toHaveLength(0);
+        });
+    });
+
     describe('Bulk delete - categories', () => {
         it('deletes unused categories', async () => {
             const [a] = await db.insert(categories).values({ name: 'A' }).returning();

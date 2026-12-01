@@ -2,12 +2,16 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+    MASTER_DATA_IMAGE_URL_PREFIX,
     MAX_GALLERY_IMAGES,
     MAX_IMAGE_BYTES,
     PRODUCT_IMAGE_URL_PREFIX,
     ProductImageError,
+    isMasterDataImageUrl,
     isProductImageUrl,
+    masterDataImagesDir,
     productImagesDir,
+    saveMasterDataImage,
     saveProductImage,
 } from '../../server/product-images';
 
@@ -107,5 +111,76 @@ describe('product image storage', () => {
         expect(isProductImageUrl('javascript:alert(1)')).toBe(false);
         expect(isProductImageUrl('/etc/passwd')).toBe(false);
         expect(isProductImageUrl('data:image/png;base64,AAAA')).toBe(false);
+    });
+});
+
+/**
+ * Categories, brands and supplier logos use the same storage rules as product
+ * pictures, but land in their own directory (`uploads/master-data/`) so the two
+ * kinds of picture can be told apart from the URL alone.
+ */
+describe('master data picture storage', () => {
+    afterEach(async () => {
+        await Promise.all(
+            writtenFiles.splice(0).map((file) => fs.rm(file, { force: true }))
+        );
+    });
+
+    async function saveMasterDataAndTrack(dataUrl: string) {
+        const url = await saveMasterDataImage(dataUrl);
+        writtenFiles.push(path.join(masterDataImagesDir, path.basename(url)));
+        return url;
+    }
+
+    it('writes the picture to uploads/master-data and returns its URL', async () => {
+        const url = await saveMasterDataAndTrack(PNG_DATA_URL);
+
+        expect(url.startsWith(MASTER_DATA_IMAGE_URL_PREFIX)).toBe(true);
+        expect(url.endsWith('.png')).toBe(true);
+        expect(isMasterDataImageUrl(url)).toBe(true);
+        // A master data picture is not a product picture
+        expect(isProductImageUrl(url)).toBe(false);
+
+        const stat = await fs.stat(path.join(masterDataImagesDir, path.basename(url)));
+        expect(stat.size).toBeGreaterThan(0);
+    });
+
+    it('keeps master data pictures apart from product pictures', async () => {
+        const masterDataUrl = await saveMasterDataAndTrack(PNG_DATA_URL);
+        const productUrl = await saveAndTrack(PNG_DATA_URL);
+
+        expect(path.dirname(path.join(masterDataImagesDir, path.basename(masterDataUrl)))).toBe(
+            masterDataImagesDir
+        );
+        expect(path.dirname(path.join(productImagesDir, path.basename(productUrl)))).toBe(
+            productImagesDir
+        );
+    });
+
+    it('rejects the same payloads as the product upload', async () => {
+        await expect(saveMasterDataImage('https://example.com/logo.png')).rejects.toBeInstanceOf(
+            ProductImageError
+        );
+        await expect(saveMasterDataImage('data:text/plain;base64,AAAA')).rejects.toBeInstanceOf(
+            ProductImageError
+        );
+        await expect(saveMasterDataImage('data:image/svg+xml;base64,PHN2Zy8+')).rejects.toThrow(
+            /Invalid image data|Unsupported image format/
+        );
+        // A valid header with an empty payload is rejected too
+        await expect(saveMasterDataImage('data:image/png;base64,')).rejects.toThrow(
+            ProductImageError
+        );
+    });
+
+    it('accepts upload URLs or http(s) hosts as master data picture URLs', () => {
+        expect(isMasterDataImageUrl('/uploads/master-data/123.png')).toBe(true);
+        expect(isMasterDataImageUrl('https://cdn.example.com/logo.svg')).toBe(true);
+        expect(isMasterDataImageUrl('http://cdn.example.com/logo.png')).toBe(true);
+        // Product uploads are not master data pictures
+        expect(isMasterDataImageUrl('/uploads/products/123.png')).toBe(false);
+        expect(isMasterDataImageUrl('javascript:alert(1)')).toBe(false);
+        expect(isMasterDataImageUrl('/etc/passwd')).toBe(false);
+        expect(isMasterDataImageUrl('data:image/png;base64,AAAA')).toBe(false);
     });
 });

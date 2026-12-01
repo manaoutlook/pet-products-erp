@@ -25,6 +25,7 @@ describe('master-data-spreadsheet - header mapping', () => {
         expect(fields.name).toBe(0);
         expect(fields.description).toBe(1);
         expect(fields.parent).toBe(2);
+        expect(fields.imageUrl).toBe(3);
     });
 
     it('accepts friendly spellings for the category columns', () => {
@@ -83,6 +84,25 @@ describe('master-data-spreadsheet - header mapping', () => {
         expect(missingRequired).toEqual([]);
         expect(unmatched).toEqual([]);
         expect(fields.name).toBe(0);
+    });
+
+    it('maps the optional picture column of every kind', () => {
+        const category = mapMasterDataHeaders('categories', [
+            'Category Name',
+            'Picture URL',
+        ]);
+        expect(category.fields.imageUrl).toBe(1);
+        expect(category.missingRequired).toEqual([]);
+
+        // "Logo" is the spelling a supplier file tends to use.
+        const supplier = mapMasterDataHeaders('suppliers', [
+            'Supplier Name',
+            'Contact Information',
+            'Address',
+            'Logo',
+        ]);
+        expect(supplier.fields.imageUrl).toBe(3);
+        expect(supplier.unmatched).toEqual([]);
     });
 });
 
@@ -161,10 +181,10 @@ describe('master-data-spreadsheet - export', () => {
             const csv = await csvOf(downloads[0]);
             const [header, first, second] = csv.replace(/^\uFEFF/, '').split('\n');
 
-            expect(header).toBe('Category Name,Description,Parent Category');
-            expect(first).toBe('Dogs,Dog products,');
+            expect(header).toBe('Category Name,Description,Parent Category,Picture URL');
+            expect(first).toBe('Dogs,Dog products,,');
             // The child row names its parent even though the list only has parentId.
-            expect(second).toBe('Dog Food,Dry food,Dogs');
+            expect(second).toBe('Dog Food,Dry food,Dogs,');
         });
     });
 
@@ -178,8 +198,8 @@ describe('master-data-spreadsheet - export', () => {
 
             const csv = await csvOf(downloads[0]);
             expect(csv.replace(/^\uFEFF/, '').trim().split('\n')).toEqual([
-                'Brand Name,Description',
-                'Pedigree,Dog food brand',
+                'Brand Name,Description,Picture URL',
+                'Pedigree,Dog food brand,',
             ]);
         });
     });
@@ -221,9 +241,38 @@ describe('master-data-spreadsheet - export', () => {
             expect(parsed.missingRequiredHeaders).toEqual([]);
             expect(parsed.unmatchedHeaders).toEqual([]);
             expect(parsed.rows).toEqual([
-                { name: 'Dogs', description: 'Dog products', parent: '' },
-                { name: 'Dog Food', description: 'Dry food', parent: 'Dogs' },
+                { name: 'Dogs', description: 'Dog products', parent: '', imageUrl: '' },
+                { name: 'Dog Food', description: 'Dry food', parent: 'Dogs', imageUrl: '' },
             ]);
+        });
+    });
+
+    it('exports the picture of each row so it can be imported back', async () => {
+        await withDownloadSpy(async (downloads) => {
+            await exportMasterData(
+                'brands',
+                [
+                    { id: 1, name: 'Pedigree', description: 'Dog food', imageUrl: '/uploads/master-data/pedigree.png' },
+                    { id: 2, name: 'Whiskas', description: null, imageUrl: null },
+                ],
+                'csv'
+            );
+
+            const csv = await csvOf(downloads[0]);
+            expect(csv.replace(/^\uFEFF/, '').trim().split('\n')).toEqual([
+                'Brand Name,Description,Picture URL',
+                'Pedigree,Dog food,/uploads/master-data/pedigree.png',
+                'Whiskas,,',
+            ]);
+
+            const parsed = await readMasterDataFile(
+                'brands',
+                new File([csv], 'brands.csv', { type: 'text/csv' })
+            );
+            expect(parsed.rows[0]).toMatchObject({
+                imageUrl: '/uploads/master-data/pedigree.png',
+            });
+            expect(parsed.rows[1]).toMatchObject({ imageUrl: '' });
         });
     });
 

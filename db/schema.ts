@@ -92,6 +92,9 @@ export const brands = pgTable("brands", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   description: text("description"),
+  // Brand picture, stored as a short /uploads/master-data/... URL written by
+  // POST /api/master-data/images - never a base64 payload (same rule as products).
+  imageUrl: text("image_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -102,6 +105,9 @@ export const suppliers = pgTable("suppliers", {
   name: text("name").notNull(),
   contactInfo: text("contact_info").notNull(),
   address: text("address").notNull(),
+  // Supplier logo, stored as a short /uploads/master-data/... URL written by
+  // POST /api/master-data/images - never a base64 payload (same rule as products).
+  imageUrl: text("image_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -111,6 +117,9 @@ export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   description: text("description"),
+  // Category picture, stored as a short /uploads/master-data/... URL written by
+  // POST /api/master-data/images - never a base64 payload (same rule as products).
+  imageUrl: text("image_url"),
   // The explicit `AnyPgColumn` return type breaks the circular type inference on this
   // self-reference; without it `categories` falls back to `any` and the whole schema's
   // relation types collapse (which showed up as dozens of bogus errors in server/routes.ts).
