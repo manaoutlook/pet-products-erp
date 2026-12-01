@@ -345,10 +345,11 @@ function Sidebar() {
     <div className="flex flex-col w-64 bg-sidebar border-r border-sidebar-border">
       <div className="flex items-center gap-3 px-5 py-4 border-b border-sidebar-border">
         {/*
-          Always the FULL-COLOUR mark - never the one-colour reversed cut. The mark's
-          frame is ink navy, which disappears on the near-black dark sidebar, so the logo
-          sits on a white plate that reads as a brand badge against the dark surface and is
-          invisible against the light one. One file, exact brand colour in both themes.
+          Always the full-colour mark. Its navy frame is dark enough to vanish on the
+          near-black dark sidebar, so the logo sits on a white plate that reads as a brand
+          badge against the dark surface and is invisible against the light one. One file,
+          exact brand colour in both themes - and with the artwork being a transparent PNG,
+          the plate is what stops the navy disappearing into the background.
         */}
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-white p-1">
           <img src={BRAND_LOGO_MARK} alt="" aria-hidden="true" className="h-full w-full select-none" />

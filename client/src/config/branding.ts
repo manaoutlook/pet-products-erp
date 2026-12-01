@@ -21,14 +21,16 @@ export const BRAND_WEBSITE = 'www.smarterp.com';
  * Logo files. They live in client/public/brand/ and Vite serves that folder from the site
  * root, so these are root-relative URLs both in `vite dev` and in the build.
  *
- * The master copies and the generator are in docs/brand/ - regenerate there and copy into
- * client/public/brand/; never hand-edit the file the app loads.
+ * The artwork is raster now: the customer supplied a 2000x2000 PNG, and that PNG is the
+ * master (docs/brand/source/SmartERP-Logo.png). docs/brand/src/render_icons.py is the only
+ * thing allowed to write the files below - it cuts the master into the mark, the lockup and
+ * the favicon sizes. Replace the master and re-run it; never resize one of these by hand, or
+ * the favicon and the sidebar logo stop matching.
  *
- * BRAND_LOGO_MARK is the full-colour mark and it is the one the UI uses, on light and dark
- * surfaces alike: the dark sidebar puts it on a white plate rather than switching to
- * BRAND_LOGO_MARK_REVERSED, so the brand keeps its colour instead of going flat white.
- * The reversed cut is for surfaces that cannot take a plate - a dark email header, a
- * solid-ink banner, a photo overlay.
+ * BRAND_LOGO_MARK is the full-colour mark on a transparent background, so it sits on the
+ * light surface and on the white plate the dark sidebar gives it. There is no reversed cut
+ * any more: the previous one-colour SVG was a different drawing, and a mono or reversed
+ * version of THIS artwork has to be traced as vectors before it can go on solid ink, on a
+ * dark email header or over photography.
  */
-export const BRAND_LOGO_MARK = '/brand/smarterp-mark.svg';
-export const BRAND_LOGO_MARK_REVERSED = '/brand/smarterp-mark-reversed.svg';
+export const BRAND_LOGO_MARK = '/brand/smarterp-mark.png';

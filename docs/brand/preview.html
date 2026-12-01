@@ -5,7 +5,8 @@
 <title>Smart ERP — brand sheet</title>
 <style>
   :root{
-    --ink:#0B2A47; --teal:#0E7C8C; --grass:#5F9C19;
+    /* Sampled from the supplied artwork, not invented. */
+    --ink:#0C2949; --teal:#0C919F; --grass:#79AD37;
     --line:#E4E8EE; --muted:#6B7280;
   }
   *{box-sizing:border-box}
@@ -19,66 +20,83 @@
   .card{border:1px solid var(--line);border-radius:14px;padding:28px;background:#fff}
   .card.dark{background:var(--ink);border-color:var(--ink)}
   .cap{font-size:12px;color:var(--muted);margin-top:14px;letter-spacing:.02em}
+  .cap.inv{color:#9FB3C8}
+  .plate{display:inline-flex;align-items:center;justify-content:center;
+         background:#fff;border-radius:8px;padding:6px}
   .sizes{display:flex;gap:26px;align-items:flex-end}
   .sizes figure{margin:0;text-align:center}
   .sizes figcaption{font-size:11px;color:var(--muted);margin-top:8px}
   .sw{display:flex;gap:18px;flex-wrap:wrap}
-  .sw div{width:150px}
+  .sw div{width:180px}
   .chip{height:74px;border-radius:10px;margin-bottom:10px}
   .sw b{display:block;font-size:13px}
   .sw small{color:var(--muted);font-size:12px}
+  ul.notes{max-width:760px;padding-left:20px}
+  ul.notes li{margin-bottom:10px}
   hr{border:0;border-top:1px solid var(--line);margin:56px 0 0}
 </style>
 </head>
 <body>
 
 <h1>Smart ERP — brand sheet</h1>
-<h2>01 · Primary mark <span>hexagon frame + rising bars on one baseline</span></h2>
+
+<h2>01 · Primary lockup <span>the supplied artwork, at full size</span></h2>
 <div class="grid">
-  <div class="card"><img src="smarterp-mark.svg" width="260" alt="mark"><div class="cap">smarterp-mark.svg</div></div>
-  <div class="card"><img src="smarterp-logo-stacked.svg" width="300" alt="stacked"><div class="cap">stacked</div></div>
+  <div class="card"><img src="smarterp-logo.png" width="320" alt="Smart ERP logo"><div class="cap">smarterp-logo.png · 1200px wide, white paper</div></div>
+  <div class="card"><img src="smarterp-mark.png" width="260" alt="mark"><div class="cap">smarterp-mark.png · transparent, 512px</div></div>
 </div>
 
-<h2>02 · Horizontal lockup <span>the one to use in the app sidebar and email headers</span></h2>
+<h2>02 · On a dark surface <span>why the sidebar carries a white plate</span></h2>
 <div class="grid">
-  <div class="card"><img src="smarterp-logo-horizontal.svg" width="560" alt="horizontal"><div class="cap">smarterp-logo-horizontal.svg</div></div>
+  <div class="card dark">
+    <img src="smarterp-mark.png" width="120" alt="mark on ink">
+    <div class="cap inv">raw mark on ink — the navy frame and the navy bar disappear</div>
+  </div>
+  <div class="card dark">
+    <span class="plate"><img src="smarterp-mark.png" width="120" alt="mark on plate"></span>
+    <div class="cap inv">on the white plate — the mark keeps every colour</div>
+  </div>
 </div>
 
-<h2>03 · Paw variant <span>ownable cut for pet-facing surfaces</span></h2>
-<div class="grid">
-  <div class="card"><img src="smarterp-mark-paw.svg" width="230" alt="paw"><div class="cap">smarterp-mark-paw.svg</div></div>
-  <div class="card"><img src="smarterp-logo-paw-horizontal.svg" width="520" alt="paw horizontal"><div class="cap">smarterp-logo-paw-horizontal.svg</div></div>
-</div>
-
-<h2>04 · Size test <span>if it dies here it dies on a favicon, a PO footer and an embroidered polo</span></h2>
+<h2>03 · Size test <span>a favicon, a PO footer, a tab strip</span></h2>
 <div class="card sizes">
-  <figure><img src="smarterp-favicon-16.svg" width="16" height="16" alt="16"><figcaption>16 · micro cut</figcaption></figure>
-  <figure><img src="smarterp-favicon.svg" width="24" height="24" alt="24"><figcaption>24</figcaption></figure>
-  <figure><img src="smarterp-favicon.svg" width="32" height="32" alt="32"><figcaption>32</figcaption></figure>
-  <figure><img src="smarterp-mark.svg" width="48" height="48" alt="48"><figcaption>48</figcaption></figure>
-  <figure><img src="smarterp-mark.svg" width="96" height="96" alt="96"><figcaption>96</figcaption></figure>
-  <figure><img src="smarterp-mark.svg" width="180" height="180" alt="180"><figcaption>180</figcaption></figure>
+  <figure><img src="favicon-16.png" width="16" height="16" alt="16"><figcaption>16</figcaption></figure>
+  <figure><img src="favicon-32.png" width="32" height="32" alt="32"><figcaption>32</figcaption></figure>
+  <figure><img src="icon-512.png" width="48" height="48" alt="48"><figcaption>48</figcaption></figure>
+  <figure><img src="icon-512.png" width="96" height="96" alt="96"><figcaption>96</figcaption></figure>
+  <figure><img src="apple-touch-icon.png" width="180" height="180" alt="180"><figcaption>180</figcaption></figure>
 </div>
 
-<h2>05 · One colour <span>required for print, embossing, fax-grade PDFs and inverted use</span></h2>
-<div class="grid">
-  <div class="card"><img src="smarterp-mark-mono.svg" width="150" alt="mono mark"><div class="cap">mark, mono</div></div>
-  <div class="card"><img src="smarterp-logo-stacked-mono.svg" width="240" alt="mono stacked"><div class="cap">stacked, mono</div></div>
-  <div class="card dark"><img src="smarterp-mark-reversed.svg" width="150" alt="reversed"><div class="cap" style="color:#9FB3C8">mark, reversed on ink</div></div>
-  <div class="card dark"><img src="smarterp-logo-horizontal-reversed.svg" width="330" alt="reversed lockup"><div class="cap" style="color:#9FB3C8">horizontal, reversed</div></div>
-</div>
-
-<h2>06 · Palette</h2>
+<h2>04 · Palette <span>sampled from the artwork</span></h2>
 <div class="sw">
-  <div><div class="chip" style="background:var(--ink)"></div><b>Ink</b><small>#0B2A47 · 14.6:1<br>foundation</small></div>
-  <div><div class="chip" style="background:var(--teal)"></div><b>Teal</b><small>#0E7C8C · 4.9:1<br>intelligence</small></div>
-  <div><div class="chip" style="background:var(--grass)"></div><b>Grass</b><small>#5F9C19 · 3.4:1<br>growth</small></div>
+  <div><div class="chip" style="background:var(--ink)"></div><b>Navy</b><small>#0C2949 · 14.7:1 on white<br>the frame and the word "Smart"</small></div>
+  <div><div class="chip" style="background:var(--teal)"></div><b>Teal</b><small>#0C919F · 3.8:1 on white<br>two bars and the word "ERP"</small></div>
+  <div><div class="chip" style="background:var(--grass)"></div><b>Green</b><small>#79AD37 · 2.7:1 on white<br>the top segment and one bar</small></div>
 </div>
 
 <hr>
 
-<h2>07 · Greyscale proof <span>if the bars fuse here, they will fuse on a fax and a thermal label</span></h2>
-<div class="card"><img src="smarterp-logo-horizontal.svg" width="420" alt="greyscale" style="filter:grayscale(1)"><div class="cap">same file, desaturated — three distinct values survive</div></div>
+<h2>05 · Greyscale proof <span>does the mark survive a fax, a thermal label, a laser PO?</span></h2>
+<div class="grid">
+  <div class="card"><img src="smarterp-logo.png" width="300" alt="greyscale" style="filter:grayscale(1)"><div class="cap">desaturated — the three values stay apart (14.7 / 3.8 / 2.7)</div></div>
+</div>
+
+<h2>06 · Known gaps <span>what this asset set cannot do yet</span></h2>
+<ul class="notes">
+  <li><b>No vector.</b> The master is a 2000×2000 PNG. It is sharp at every size the app uses,
+      but it cannot be sent to a print shop, an embroiderer or a sign maker, who all want
+      SVG/EPS. A trace of the master is the next job.</li>
+  <li><b>No one-colour or reversed cut.</b> The artwork is three colours with no mono version,
+      so there is nothing to put on solid ink, on a dark email header or over a photograph.
+      The white plate is the workaround inside the app; documents and email still need a
+      traced mono cut.</li>
+  <li><b>Green is below the 3:1 graphics threshold</b> (2.7:1) on white. It is legible here
+      because it never sits alone — it is always next to the navy. Do not use green as the
+      only colour of a small symbol.</li>
+  <li><b>16px is mush.</b> The mark is four bars inside a broken hexagon; at 16px those bars
+      are ~1px. It is recognisable as "a green and navy blob" and no more. If the tab icon
+      matters, a hand-drawn 16px cut is needed.</li>
+</ul>
 
 </body>
 </html>
