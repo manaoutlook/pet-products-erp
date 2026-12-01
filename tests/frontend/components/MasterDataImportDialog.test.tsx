@@ -117,7 +117,7 @@ describe('MasterDataImportDialog', () => {
 
         expect(screen.getByText('Import Brands')).toBeTruthy();
         expect(
-            screen.getByText(/Required columns: Brand Name\. Optional: Description\./i)
+            screen.getByText(/Required columns: Brand Name\. Optional: Description, Picture URL\./i)
         ).toBeTruthy();
     });
 });

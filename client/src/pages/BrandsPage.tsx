@@ -43,6 +43,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Loader2, Plus, Pencil, Trash2, AlertCircle, Eye, Download, Upload } from "lucide-react";
 import { MasterDataImportDialog } from "@/components/master-data/MasterDataImportDialog";
+import { MasterDataImageField } from "@/components/master-data/MasterDataImageField";
 import {
   MasterDataBulkDeleteDialog,
   MasterDataBulkDeleteToolbar,
@@ -88,6 +89,16 @@ function BrandsPage() {
             <DialogTitle>Brand Details</DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
+            {brand.imageUrl && (
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Picture</label>
+                <img
+                  src={brand.imageUrl}
+                  alt={brand.name}
+                  className="mt-1 h-32 w-32 rounded-md border bg-muted object-cover"
+                />
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Brand Name</label>
@@ -122,6 +133,7 @@ function BrandsPage() {
     defaultValues: {
       name: "",
       description: "",
+      imageUrl: null,
     },
   });
 
@@ -220,6 +232,7 @@ function BrandsPage() {
     form.reset({
       name: "",
       description: "",
+      imageUrl: null,
     });
     setDialogOpen(true);
   };
@@ -229,6 +242,7 @@ function BrandsPage() {
     form.reset({
       name: brand.name,
       description: brand.description || "",
+      imageUrl: brand.imageUrl ?? null,
     });
     setDialogOpen(true);
   };
@@ -378,6 +392,23 @@ function BrandsPage() {
                         </FormItem>
                       )}
                     />
+                    <FormField
+                      control={form.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <MasterDataImageField
+                              label="Brand Picture (optional)"
+                              description="Shown on the brand list and in the details."
+                              value={field.value}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <Button variant={editingBrand ? 'update' : 'create'}
                       type="submit"
                       className="w-full"
@@ -494,7 +525,18 @@ function BrandsPage() {
                         />
                       </TableCell>
                     )}
-                    <TableCell className="font-medium">{brand.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {brand.imageUrl && (
+                          <img
+                            src={brand.imageUrl}
+                            alt={brand.name}
+                            className="h-8 w-8 rounded border bg-muted object-cover"
+                          />
+                        )}
+                        <span className="font-medium">{brand.name}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>{brand.description}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">

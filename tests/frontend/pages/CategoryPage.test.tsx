@@ -282,6 +282,131 @@ describe('CategoryPage - Add Category dialog', () => {
     });
 });
 
+describe('CategoryPage - category picture', () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    const dogsPicture = '/uploads/master-data/dogs.png';
+
+    beforeEach(() => {
+        Element.prototype.hasPointerCapture = vi.fn(() => false) as any;
+        Element.prototype.setPointerCapture = vi.fn() as any;
+        Element.prototype.releasePointerCapture = vi.fn() as any;
+        Element.prototype.scrollIntoView = vi.fn() as any;
+
+        let serverCategories = [
+            { ...categories[0], imageUrl: dogsPicture },
+            { ...categories[1], imageUrl: null as string | null },
+        ];
+
+        fetchMock = vi.fn((url: string, init?: RequestInit) => {
+            const method = init?.method ?? 'GET';
+
+            if (method === 'PUT') {
+                const body = JSON.parse(init!.body as string);
+                serverCategories = serverCategories.map((category) =>
+                    category.id === 1 ? { ...category, ...body } : category
+                );
+                return jsonResponse({
+                    message: 'Category updated successfully',
+                    category: serverCategories.find((category) => category.id === 1),
+                });
+            }
+
+            return jsonResponse(serverCategories);
+        });
+
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('shows the picture in the list only for categories that have one', async () => {
+        renderPage();
+
+        await screen.findByText('Dogs');
+
+        const dogsRow = screen.getByText('Dogs').closest('tr') as HTMLTableRowElement;
+        expect(within(dogsRow).getByRole('img', { name: 'Dogs' })).toHaveAttribute(
+            'src',
+            dogsPicture
+        );
+
+        const foodRow = screen.getByText('Food').closest('tr') as HTMLTableRowElement;
+        expect(within(foodRow).queryByRole('img')).not.toBeInTheDocument();
+    });
+
+    it('shows the picture in the details dialog', async () => {
+        const user = userEvent.setup();
+        renderPage();
+
+        await screen.findByText('Dogs');
+
+        const dogsRow = screen.getByText('Dogs').closest('tr') as HTMLTableRowElement;
+        // The first row button is the "view" eye
+        await user.click(within(dogsRow).getAllByRole('button')[0]);
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('Category Details')).toBeInTheDocument();
+        expect(within(dialog).getByRole('img', { name: 'Dogs' })).toHaveAttribute(
+            'src',
+            dogsPicture
+        );
+    });
+
+    it('submits the stored picture unchanged when the category is edited', async () => {
+        const user = userEvent.setup();
+        renderPage();
+
+        await screen.findByText('Dogs');
+
+        const dogsRow = screen.getByText('Dogs').closest('tr') as HTMLTableRowElement;
+        // The second row button opens the edit dialog
+        await user.click(within(dogsRow).getAllByRole('button')[1]);
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByRole('img', { name: 'Category Picture (optional)' })).toHaveAttribute(
+            'src',
+            dogsPicture
+        );
+
+        await user.click(within(dialog).getByRole('button', { name: /update category/i }));
+
+        await waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(
+                '/api/categories/1',
+                expect.objectContaining({ method: 'PUT' })
+            );
+        });
+
+        const putCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+        expect(JSON.parse(putCall![1].body as string).imageUrl).toBe(dogsPicture);
+    });
+
+    it('submits null when the picture is removed from the category', async () => {
+        const user = userEvent.setup();
+        renderPage();
+
+        await screen.findByText('Dogs');
+
+        const dogsRow = screen.getByText('Dogs').closest('tr') as HTMLTableRowElement;
+        await user.click(within(dogsRow).getAllByRole('button')[1]);
+
+        const dialog = await screen.findByRole('dialog');
+        await user.click(within(dialog).getByRole('button', { name: /remove/i }));
+        expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
+
+        await user.click(within(dialog).getByRole('button', { name: /update category/i }));
+
+        await waitFor(() => {
+            const putCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+            expect(putCall).toBeDefined();
+            expect(JSON.parse(putCall![1].body as string).imageUrl).toBeNull();
+        });
+    });
+});
+
 describe('CategoryPage - Search', () => {
     const NARROW_NO_BREAK_SPACE = '\u202f';
 

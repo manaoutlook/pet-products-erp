@@ -119,7 +119,7 @@ describe('Master data pages - export', () => {
         expect(toastMock.mock.calls[0][0].description).toContain('3 categories');
 
         const csv = (await downloads[0].text()).replace(/^\uFEFF/, '');
-        expect(csv.split('\n')[0]).toBe('Category Name,Description,Parent Category');
+        expect(csv.split('\n')[0]).toBe('Category Name,Description,Parent Category,Picture URL');
         expect(csv).toContain('Dog Food,Dry food,Dogs');
     });
 

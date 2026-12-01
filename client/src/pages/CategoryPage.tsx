@@ -43,6 +43,7 @@ import { Loader2, Plus, Pencil, Trash2, AlertCircle, Eye, Download, Upload } fro
 import { z } from "zod";
 import { usePermissions } from "@/hooks/use-permissions";
 import { MasterDataImportDialog } from "@/components/master-data/MasterDataImportDialog";
+import { MasterDataImageField } from "@/components/master-data/MasterDataImageField";
 import {
   MasterDataBulkDeleteDialog,
   MasterDataBulkDeleteToolbar,
@@ -62,6 +63,9 @@ const categorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().optional(),
   parentId: z.string().optional(),
+  // Optional picture: the short URL returned by POST /api/master-data/images,
+  // `null` when the category has none.
+  imageUrl: z.string().nullable().optional(),
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -72,6 +76,7 @@ const emptyCategoryForm: CategoryFormData = {
   name: "",
   description: "",
   parentId: "",
+  imageUrl: null,
 };
 
 // AI Agent Note: Category names are sometimes copy-pasted from documents/PDFs and
@@ -114,6 +119,8 @@ interface Category {
   name: string;
   description: string | null;
   parentId: number | null;
+  /** Optional picture URL (`/uploads/master-data/...` or an external http(s) URL). */
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -151,6 +158,16 @@ function CategoryPage() {
             <DialogTitle>Category Details</DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
+            {category.imageUrl && (
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Picture</label>
+                <img
+                  src={category.imageUrl}
+                  alt={category.name}
+                  className="mt-1 h-32 w-32 rounded-md border bg-muted object-cover"
+                />
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Name</label>
@@ -373,6 +390,7 @@ function CategoryPage() {
             name: data.name,
             description: data.description || "",
             parentId: data.parentId || "",
+            imageUrl: data.imageUrl ?? null,
           },
           { keepDefaultValues: true }
         );
@@ -489,6 +507,23 @@ function CategoryPage() {
                               searchPlaceholder="Search categories..."
                               emptyMessage="No category found."
                               clearLabel="No parent (Root category)"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <MasterDataImageField
+                              label="Category Picture (optional)"
+                              description="Shown on the category list, in the details and on the shelf labels."
+                              value={field.value}
+                              onChange={field.onChange}
                             />
                           </FormControl>
                           <FormMessage />
@@ -614,7 +649,18 @@ function CategoryPage() {
                         />
                       </TableCell>
                     )}
-                    <TableCell>{category.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {category.imageUrl && (
+                          <img
+                            src={category.imageUrl}
+                            alt={category.name}
+                            className="h-8 w-8 rounded border bg-muted object-cover"
+                          />
+                        )}
+                        <span>{category.name}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>{category.description}</TableCell>
                     <TableCell>{category.parentId ? categoryMap?.[category.parentId] || 'Parent Category' : 'Root category'}</TableCell>
                     <TableCell>{formatDateTime(category.createdAt)}</TableCell>
@@ -651,6 +697,7 @@ function CategoryPage() {
                                       name: category.name,
                                       description: category.description || "",
                                       parentId: category.parentId?.toString() || "",
+                                      imageUrl: category.imageUrl ?? null,
                                     },
                                     { keepDefaultValues: true }
                                   );
@@ -711,6 +758,23 @@ function CategoryPage() {
                                             searchPlaceholder="Search categories..."
                                             emptyMessage="No category found."
                                             clearLabel="No parent (Root category)"
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                  <FormField
+                                    control={form.control}
+                                    name="imageUrl"
+                                    render={({ field }) => (
+                                      <FormItem>
+                                        <FormControl>
+                                          <MasterDataImageField
+                                            label="Category Picture (optional)"
+                                            description="Shown on the category list, in the details and on the shelf labels."
+                                            value={field.value}
+                                            onChange={field.onChange}
                                           />
                                         </FormControl>
                                         <FormMessage />

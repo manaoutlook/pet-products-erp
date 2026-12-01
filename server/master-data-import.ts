@@ -1,6 +1,7 @@
 import { db } from "@db";
 import { brands, categories, suppliers } from "@db/schema";
 import { eq } from "drizzle-orm";
+import { isMasterDataImageUrl } from "./product-images";
 
 /**
  * Bulk CSV/Excel import for the master data screens.
@@ -13,6 +14,7 @@ import { eq } from "drizzle-orm";
  *  - categories: `name`, `description`, `parent` (parent category name)
  *  - brands:     `name`, `description`
  *  - suppliers:  `name`, `contactInfo`, `address`
+ *  - every kind: `imageUrl` (optional picture/logo URL)
  *
  * Everything is re-validated here, because the browser is not a trust boundary.
  * Entries are matched by name (case-insensitive); an empty cell never clears a
@@ -54,6 +56,34 @@ const isBlank = (value: unknown): boolean =>
   (typeof value === "string" && value.trim() === "");
 
 const toText = (value: unknown): string => (isBlank(value) ? "" : String(value).trim());
+
+/** Longest picture URL a record may store (same limit as the master data forms). */
+const MAX_IMAGE_URL_LENGTH = 500;
+
+/**
+ * Spreadsheet picture cell -> value to store.
+ *
+ * A blank cell means "leave the stored picture alone" (like the other optional
+ * columns); a filled cell must be an upload from `POST /api/master-data/images`
+ * or an external http(s) image. The browser is not a trust boundary, so the URL
+ * is checked here again.
+ */
+function parseImageUrlCell(value: unknown): { url: string | null } | { error: string } {
+  if (isBlank(value)) return { url: null };
+
+  const url = String(value).trim();
+
+  if (url.length > MAX_IMAGE_URL_LENGTH) {
+    return { error: "Picture URL is too long" };
+  }
+  if (!isMasterDataImageUrl(url)) {
+    return {
+      error: "Picture URL must be an upload (/uploads/master-data/...) or an http(s) URL",
+    };
+  }
+
+  return { url };
+}
 
 // Names pasted from documents/PDFs can carry Unicode whitespace variants
 // (U+00A0, U+202F narrow no-break space, ...). Collapse them into plain spaces
@@ -133,6 +163,12 @@ export async function importCategories(
       const parentName = normalizeWhitespace(toText(row.parent));
       const existingId = idByKey.get(keyOf(name));
 
+      const image = parseImageUrlCell(row.imageUrl);
+      if ("error" in image) {
+        fail(image.error);
+        continue;
+      }
+
       if (parentName && keyOf(parentName) === keyOf(name)) {
         fail("A category cannot be its own parent");
         continue;
@@ -174,6 +210,7 @@ export async function importCategories(
             // An empty description cell leaves the stored description alone.
             ...(description ? { description } : {}),
             ...(parentId !== null ? { parentId } : {}),
+            ...(image.url ? { imageUrl: image.url } : {}),
             updatedAt: new Date(),
           })
           .where(eq(categories.id, existingId));
@@ -188,6 +225,7 @@ export async function importCategories(
           name,
           description: description || null,
           parentId,
+          imageUrl: image.url,
         })
         .returning({ id: categories.id });
 
@@ -231,6 +269,12 @@ export async function importBrands(
       const description = toText(row.description);
       const existingId = idByKey.get(keyOf(name));
 
+      const image = parseImageUrlCell(row.imageUrl);
+      if ("error" in image) {
+        fail(image.error);
+        continue;
+      }
+
       if (existingId) {
         if (!updateExisting) {
           result.skipped += 1;
@@ -242,6 +286,7 @@ export async function importBrands(
           .set({
             name,
             ...(description ? { description } : {}),
+            ...(image.url ? { imageUrl: image.url } : {}),
             updatedAt: new Date(),
           })
           .where(eq(brands.id, existingId));
@@ -252,7 +297,7 @@ export async function importBrands(
 
       const [created] = await db
         .insert(brands)
-        .values({ name, description: description || null })
+        .values({ name, description: description || null, imageUrl: image.url })
         .returning({ id: brands.id });
 
       idByKey.set(keyOf(name), created.id);
@@ -298,6 +343,12 @@ export async function importSuppliers(
       const address = toText(row.address);
       const existingId = idByKey.get(keyOf(name));
 
+      const image = parseImageUrlCell(row.imageUrl);
+      if ("error" in image) {
+        fail(image.error);
+        continue;
+      }
+
       if (existingId) {
         if (!updateExisting) {
           result.skipped += 1;
@@ -311,6 +362,7 @@ export async function importSuppliers(
             // Empty cells keep the stored contact details (columns are NOT NULL).
             ...(contactInfo ? { contactInfo } : {}),
             ...(address ? { address } : {}),
+            ...(image.url ? { imageUrl: image.url } : {}),
             updatedAt: new Date(),
           })
           .where(eq(suppliers.id, existingId));
@@ -330,7 +382,7 @@ export async function importSuppliers(
 
       const [created] = await db
         .insert(suppliers)
-        .values({ name, contactInfo, address })
+        .values({ name, contactInfo, address, imageUrl: image.url })
         .returning({ id: suppliers.id });
 
       idByKey.set(keyOf(name), created.id);

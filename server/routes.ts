@@ -104,9 +104,49 @@ import { receiveGoods } from "./goods-receipt";
 import {
   MAX_GALLERY_IMAGES,
   ProductImageError,
+  isMasterDataImageUrl,
   isProductImageUrl,
+  saveMasterDataImage,
   saveProductImage,
 } from "./product-images";
+
+/**
+ * Picture URL of a master data record (category picture, brand picture, supplier logo).
+ * Set by POST /api/master-data/images, which stores the file and returns the short URL;
+ * an external http(s) image is accepted too. Declared at module scope because the
+ * category/brand/supplier endpoints are registered before the products block.
+ */
+const masterDataImageUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "Picture URL cannot be empty")
+  .max(500, "Picture URL is too long")
+  .refine(isMasterDataImageUrl, {
+    message: "Picture URL must be an upload (/uploads/master-data/...) or an http(s) URL",
+  });
+
+/**
+ * Reads `imageUrl` from a master data request body.
+ *
+ * `undefined` means "the client did not send the field" (an update leaves the stored
+ * picture untouched); `null`/"" means "remove the picture". Anything else must be a
+ * valid upload URL.
+ *
+ * Exported for tests: it is the one place that decides between "leave", "clear" and
+ * "store", so a change here silently changes every PUT /api/categories|brands|suppliers.
+ */
+export function parseMasterDataImageUrl(value: unknown):
+  | { ok: true; value: string | null | undefined }
+  | { ok: false; message: string } {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (value === null || value === "") return { ok: true, value: null };
+
+  const parsed = masterDataImageUrlSchema.safeParse(value);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.errors[0]?.message ?? "Invalid picture URL" };
+  }
+  return { ok: true, value: parsed.data };
+}
 
 // Schema validations
 const createPurchaseOrderSchema = z.object({
@@ -1825,6 +1865,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Master data pictures (category picture, brand picture, supplier logo).
+  // Same contract as POST /api/products/images: the browser sends a base64 data
+  // URL, the server writes the file and returns the short URL stored on the record.
+  app.post("/api/master-data/images", requireAuth, async (req, res) => {
+    const parsed = z
+      .object({
+        image: z.string().min(1, "Image data is required"),
+      })
+      .safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Invalid input",
+        errors: parsed.error.errors.map((err) => ({
+          field: err.path.join("."),
+          message: err.message,
+        })),
+      });
+    }
+
+    try {
+      const url = await saveMasterDataImage(parsed.data.image);
+      res.json({ message: "Image uploaded successfully", url });
+    } catch (error) {
+      if (error instanceof ProductImageError) {
+        return res.status(400).json({ message: error.message });
+      }
+      console.error("Error saving master data image:", error);
+      res.status(500).json({
+        message: "Failed to save the image",
+        suggestion: "Please try again later",
+      });
+    }
+  });
+
   // Category Management endpoints
   app.get("/api/categories", requirePermission('masterData', 'read'), async (req, res) => {
     try {
@@ -1847,6 +1922,11 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Category name is required");
       }
 
+      const imageUrl = parseMasterDataImageUrl(req.body.imageUrl);
+      if (!imageUrl.ok) {
+        return res.status(400).send(imageUrl.message);
+      }
+
       // Check if category exists
       const existingCategory = await db.query.categories.findFirst({
         where: eq(categories.name, categoryName),
@@ -1862,6 +1942,7 @@ export function registerRoutes(app: Express): Server {
           name: categoryName,
           description,
           parentId: parentId || null,
+          imageUrl: imageUrl.value ?? null,
         })
         .returning();
 
@@ -1885,6 +1966,11 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Category name is required");
       }
 
+      const imageUrl = parseMasterDataImageUrl(req.body.imageUrl);
+      if (!imageUrl.ok) {
+        return res.status(400).send(imageUrl.message);
+      }
+
       // Check if category exists
       const existingCategory = await db.query.categories.findFirst({
         where: and(
@@ -1903,6 +1989,8 @@ export function registerRoutes(app: Express): Server {
           name: categoryName,
           description,
           parentId: parentId || null,
+          // `undefined` leaves the stored picture alone; null removes it.
+          imageUrl: imageUrl.value,
           updatedAt: new Date(),
         })
         .where(eq(categories.id, parseInt(id)))
@@ -3688,6 +3776,11 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Brand name is required");
       }
 
+      const imageUrl = parseMasterDataImageUrl(req.body.imageUrl);
+      if (!imageUrl.ok) {
+        return res.status(400).send(imageUrl.message);
+      }
+
       // Check if brand exists
       const existingBrand = await db.query.brands.findFirst({
         where: eq(brands.name, name),
@@ -3702,6 +3795,7 @@ export function registerRoutes(app: Express): Server {
         .values({
           name,
           description,
+          imageUrl: imageUrl.value ?? null,
         })
         .returning();
 
@@ -3724,6 +3818,11 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Brand name is required");
       }
 
+      const imageUrl = parseMasterDataImageUrl(req.body.imageUrl);
+      if (!imageUrl.ok) {
+        return res.status(400).send(imageUrl.message);
+      }
+
       // Check if brand exists
       const existingBrand = await db.query.brands.findFirst({
         where: and(
@@ -3741,6 +3840,8 @@ export function registerRoutes(app: Express): Server {
         .set({
           name,
           description,
+          // `undefined` leaves the stored picture alone; null removes it.
+          imageUrl: imageUrl.value,
           updatedAt: new Date(),
         })
         .where(eq(brands.id, parseInt(id)))
@@ -3861,12 +3962,18 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Name, contact information, and address are required");
       }
 
+      const imageUrl = parseMasterDataImageUrl(req.body.imageUrl);
+      if (!imageUrl.ok) {
+        return res.status(400).send(imageUrl.message);
+      }
+
       const [newSupplier] = await db
         .insert(suppliers)
         .values({
           name,
           contactInfo,
           address,
+          imageUrl: imageUrl.value ?? null,
         })
         .returning();
 
@@ -3889,12 +3996,19 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Name, contact information, and address are required");
       }
 
+      const imageUrl = parseMasterDataImageUrl(req.body.imageUrl);
+      if (!imageUrl.ok) {
+        return res.status(400).send(imageUrl.message);
+      }
+
       const [updatedSupplier] = await db
         .update(suppliers)
         .set({
           name,
           contactInfo,
           address,
+          // `undefined` leaves the stored logo alone; null removes it.
+          imageUrl: imageUrl.value,
           updatedAt: new Date(),
         })
         .where(eq(suppliers.id, parseInt(id)))
