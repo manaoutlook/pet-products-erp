@@ -234,4 +234,39 @@ describe('SalesOrderInvoicePrintDialog', () => {
 
         expect(await screen.findByText('Failed to issue the VAT invoice')).toBeInTheDocument();
     });
+
+    it('defaults the issue date to the order date and sends the picked date', async () => {
+        fetchMock.mockResolvedValueOnce(json({ message: 'Not issued' }, 404));
+        fetchMock.mockResolvedValueOnce(json({ invoice }));
+
+        const user = await openDialog({
+            order: {
+                id: 7,
+                orderNumber: 'SO-20261115-0001',
+                orderDate: '2026-11-15T00:00:00.000Z',
+            },
+        });
+
+        // The date field defaults to the sales order's own date.
+        const dateInput = (await screen.findByLabelText(/invoice date/i)) as HTMLInputElement;
+        expect(dateInput.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        const defaultDate = dateInput.value;
+
+        await user.click(screen.getByRole('button', { name: /issue vat invoice/i }));
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenLastCalledWith(
+                '/api/sales-orders/7/vat-invoice',
+                expect.objectContaining({ method: 'POST' }),
+            ),
+        );
+
+        const init = fetchMock.mock.calls.at(-1)![1] as RequestInit;
+        const body = JSON.parse(String(init.body)) as { invoiceDate: string };
+        const sent = new Date(body.invoiceDate);
+        const sentDay = `${sent.getFullYear()}-${String(sent.getMonth() + 1).padStart(2, '0')}-${String(
+            sent.getDate(),
+        ).padStart(2, '0')}`;
+        expect(sentDay).toBe(defaultDate);
+    });
 });

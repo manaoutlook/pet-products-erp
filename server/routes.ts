@@ -635,12 +635,27 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/purchase-orders/:id/actions", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const { actionType, actionData } = req.body;
+      const { actionType, actionData, performedAt } = req.body;
 
       if (!actionType) {
         return res.status(400).json({
           message: "Action type is required",
         });
+      }
+
+      // The operator can state when the action actually happened (e.g. the supplier's invoice
+      // date or the day the bank transfer left). Absent means "now", which is what older
+      // clients and machine-driven actions expect.
+      let performedAtDate: Date | undefined;
+      if (performedAt !== undefined && performedAt !== null && performedAt !== "") {
+        const parsed = new Date(performedAt);
+        if (Number.isNaN(parsed.getTime())) {
+          return res.status(400).json({
+            message: "Invalid action date",
+            suggestion: "Send the date as an ISO 8601 datetime, e.g. 2026-11-08T12:00:00.000Z",
+          });
+        }
+        performedAtDate = parsed;
       }
 
       const validActionTypes = ['cancel', 'print', 'invoice_received', 'payment_sent', 'goods_receipt'];
@@ -725,6 +740,7 @@ export function registerRoutes(app: Express): Server {
           actionType,
           actionData: actionData || null,
           performedByUserId: req.user!.id,
+          ...(performedAtDate ? { performedAt: performedAtDate } : {}),
         })
         // `performedByUser` is a relation, not a column, so it cannot be spread into
         // `returning()`. The full row (with its user) is fetched below instead.

@@ -55,6 +55,16 @@ function optionalText(max: number, message: string) {
     });
 }
 
+/**
+ * Body of POST /api/sales-orders/:id/vat-invoice.
+ *
+ * The screen asks for the issue date (defaulting to the order's own date). It is optional here so
+ * an older client that posts nothing still issues "now".
+ */
+const salesOrderInvoiceIssueSchema = z.object({
+  invoiceDate: z.string().datetime("Valid invoice date is required").optional(),
+});
+
 const salesOrderLineSchema = z.object({
   productId: z.number().int().positive("Pick a product for every line"),
   quantity: z.number().int().positive("Quantity must be a whole number above zero"),
@@ -324,9 +334,17 @@ export function registerSalesOrderRoutes(app: Express) {
     requireAuth,
     requirePermission("orders", "update"),
     validateParams(idParamSchema),
+    validateBody(
+      salesOrderInvoiceIssueSchema,
+      "Pick the date the invoice is issued"
+    ),
     async (req, res) => {
       try {
-        const invoice = await issueSalesOrderInvoice(Number(req.params.id));
+        const { invoiceDate } = req.body as z.infer<typeof salesOrderInvoiceIssueSchema>;
+        const invoice = await issueSalesOrderInvoice(
+          Number(req.params.id),
+          invoiceDate ? new Date(invoiceDate) : undefined
+        );
         res.json({ invoice, message: `VAT invoice ${invoice.invoiceNumber} issued` });
       } catch (error) {
         return handleSalesOrderError(res, error, "Failed to issue the VAT invoice");
