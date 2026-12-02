@@ -464,5 +464,192 @@ describe('Goods Receipt (GRN)', () => {
             ).rejects.toThrow(/not part of purchase order/);
         });
     });
+
+    /**
+     * A purchase order line is the supplier's wording, not a catalogue row. The product master
+     * is minted here, the first time the goods actually arrive - and reused afterwards, so a
+     * monthly reorder does not litter the catalogue with one product per delivery.
+     */
+    describe('free-text lines become products on receipt', () => {
+        /** A shipped order whose single line has no catalogue product, only a description. */
+        async function seedFreeTextOrder(
+            description = 'Blue dog collar 2cm',
+            quantity = 10,
+            unitPrice = '100.00',
+        ) {
+            const [order] = await db
+                .insert(purchaseOrders)
+                .values({
+                    orderNumber: 'PO-GRN-TEXT',
+                    supplierId: testData.suppliers.supplier.id,
+                    destinationStoreId: testData.stores.warehouse.id,
+                    orderDate: new Date(),
+                    deliveryDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+                    status: 'shipped',
+                    totalAmount: (quantity * Number(unitPrice)).toFixed(2),
+                })
+                .returning();
+
+            const [item] = await db
+                .insert(purchaseOrderItems)
+                .values({
+                    purchaseOrderId: order.id,
+                    productId: null,
+                    description,
+                    quantity,
+                    unitPrice,
+                    totalPrice: (quantity * Number(unitPrice)).toFixed(2),
+                })
+                .returning();
+
+            return { order, item };
+        }
+
+        async function productsForSupplier(supplierId: number) {
+            const rows = await db.query.products.findMany();
+            return rows.filter((product) => product.supplierId === supplierId);
+        }
+
+        it('creates the product, prices it at the landed cost and links the order line', async () => {
+            const { order, item } = await seedFreeTextOrder('Blue dog collar 2cm', 10, '100.00');
+            await recordPayment(order.id);
+
+            await receiveGoods(db, {
+                purchaseOrderId: order.id,
+                userId: testData.users.admin.id,
+                actualDeliveryDate: new Date(),
+                // 100 + 200/10 = 120 per unit.
+                shippingFee: 200,
+            });
+
+            const created = (await productsForSupplier(testData.suppliers.supplier.id)).find(
+                (product) => product.name === 'Blue dog collar 2cm'
+            );
+            expect(created).toBeDefined();
+            expect(created!.sku.startsWith('ITM-')).toBe(true);
+            expect(created!.description).toBe('Blue dog collar 2cm');
+            expect(Number(created!.price)).toBe(120);
+            // A product cannot exist without a category, so one is created or reused.
+            expect(created!.categoryId).toBeGreaterThan(0);
+
+            // The order line now points at the product, so the order screen shows the real record.
+            const [storedItem] = await db
+                .select()
+                .from(purchaseOrderItems)
+                .where(eq(purchaseOrderItems.id, item.id));
+            expect(storedItem.productId).toBe(created!.id);
+
+            // ... and the stock belongs to that product.
+            const stock = await db.query.inventory.findMany();
+            expect(stock).toHaveLength(1);
+            expect(stock[0].productId).toBe(created!.id);
+            expect(stock[0].quantity).toBe(10);
+        });
+
+        it('reuses a product the supplier already has under the same wording', async () => {
+            const [existing] = await db
+                .insert(products)
+                .values({
+                    name: 'Blue dog collar 2cm',
+                    sku: 'COLLAR-BLUE',
+                    price: '90.00',
+                    categoryId: testData.categories.category.id,
+                    supplierId: testData.suppliers.supplier.id,
+                })
+                .returning();
+
+            const { order, item } = await seedFreeTextOrder('Blue dog collar 2cm');
+            await recordPayment(order.id);
+
+            await receiveGoods(db, {
+                purchaseOrderId: order.id,
+                userId: testData.users.admin.id,
+                actualDeliveryDate: new Date(),
+            });
+
+            // Only the product seeded for this supplier - the wording matched it exactly.
+            expect(await productsForSupplier(testData.suppliers.supplier.id)).toHaveLength(1);
+
+            const [storedItem] = await db
+                .select()
+                .from(purchaseOrderItems)
+                .where(eq(purchaseOrderItems.id, item.id));
+            expect(storedItem.productId).toBe(existing.id);
+
+            const stock = await db.query.inventory.findMany();
+            expect(stock[0].productId).toBe(existing.id);
+        });
+
+        it('uses the product code typed on the receipt', async () => {
+            const { order, item } = await seedFreeTextOrder('Cat litter 5L', 4, '50000.00');
+            await recordPayment(order.id);
+
+            await receiveGoods(db, {
+                purchaseOrderId: order.id,
+                userId: testData.users.admin.id,
+                actualDeliveryDate: new Date(),
+                items: [{ itemId: item.id, quantity: 4, product: { sku: 'LITTER-5L' } }],
+            });
+
+            const created = (await productsForSupplier(testData.suppliers.supplier.id)).find(
+                (product) => product.name === 'Cat litter 5L'
+            );
+            expect(created?.sku).toBe('LITTER-5L');
+        });
+
+        it('creates the product once across two shipments of the same line', async () => {
+            const { order, item } = await seedFreeTextOrder('Blue dog collar 2cm', 10, '100.00');
+            await recordPayment(order.id);
+
+            await receiveGoods(db, {
+                purchaseOrderId: order.id,
+                userId: testData.users.admin.id,
+                actualDeliveryDate: new Date(),
+                items: [{ itemId: item.id, quantity: 4 }],
+            });
+
+            const afterFirst = await productsForSupplier(testData.suppliers.supplier.id);
+            expect(afterFirst).toHaveLength(1);
+
+            await receiveGoods(db, {
+                purchaseOrderId: order.id,
+                userId: testData.users.admin.id,
+                actualDeliveryDate: new Date(),
+                items: [{ itemId: item.id, quantity: 6 }],
+            });
+
+            // The second shipment found the link the first one wrote, so nothing new was minted.
+            const afterSecond = await productsForSupplier(testData.suppliers.supplier.id);
+            expect(afterSecond).toHaveLength(1);
+
+            const stock = await db.query.inventory.findMany();
+            expect(stock).toHaveLength(1);
+            expect(stock[0].quantity).toBe(10);
+        });
+
+        it('refuses a product code that another product already uses', async () => {
+            await db.insert(products).values({
+                name: 'Something Else',
+                sku: 'TAKEN-001',
+                price: '1.00',
+                categoryId: testData.categories.category.id,
+            });
+
+            const { order, item } = await seedFreeTextOrder('Cat litter 5L');
+            await recordPayment(order.id);
+
+            await expect(
+                receiveGoods(db, {
+                    purchaseOrderId: order.id,
+                    userId: testData.users.admin.id,
+                    actualDeliveryDate: new Date(),
+                    items: [{ itemId: item.id, quantity: 10, product: { sku: 'TAKEN-001' } }],
+                })
+            ).rejects.toThrow(/already used/);
+
+            // Nothing was stocked, so a failed code cannot leave a half-booked receipt.
+            expect(await db.query.inventory.findMany()).toHaveLength(0);
+        });
+    });
 });
 

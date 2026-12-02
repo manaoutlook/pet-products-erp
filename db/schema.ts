@@ -228,7 +228,14 @@ export const purchaseOrders = pgTable("purchase_orders", {
 export const purchaseOrderItems = pgTable("purchase_order_items", {
   id: serial("id").primaryKey(),
   purchaseOrderId: integer("purchase_order_id").references(() => purchaseOrders.id).notNull(),
-  productId: integer("product_id").references(() => products.id).notNull(),
+  // A purchase order is the supplier's document, not the catalogue's: the line carries the
+  // supplier's own wording in `description`. The catalogue product is optional here and is
+  // linked (or created) when the goods are actually received - see server/goods-receipt.ts.
+  // Keeping this nullable is what lets a buyer raise an order before a product master exists.
+  productId: integer("product_id").references(() => products.id),
+  // What the supplier called the item on this order - the text printed on the PO. Filled for
+  // every line; the goods receipt turns it into a product master the first time it is received.
+  description: text("description").notNull().default(""),
   quantity: integer("quantity").notNull(),
   unitPrice: decimal("unit_price", { precision: 15, scale: 2 }).notNull(), // VND amount
   totalPrice: decimal("total_price", { precision: 15, scale: 2 }).notNull(), // VND amount

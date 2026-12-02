@@ -39,7 +39,12 @@ const purchaseOrderSchema = z.object({
   paymentMethod: z.string().min(1, "Choose how the supplier is paid"),
   notes: z.string().optional(),
   items: z.array(z.object({
-    productId: z.string().min(1, "Product is required"),
+    // The supplier's own wording: it is what the purchase order prints and what the goods
+    // receipt turns into a product. A line does not need a catalogue product to be valid.
+    description: z.string().trim().min(1, "Item description is required"),
+    // Optional link to an existing product (a reorder, or a line already matched). The picker
+    // stores "" when nothing is chosen, which is what "no link" means here.
+    productId: z.string().optional(),
     quantity: z.string().min(1, "Quantity is required")
       .refine((val) => !isNaN(parseInt(val)) && parseInt(val) > 0, "Quantity must be a positive number"),
     unitPrice: z.string().min(1, "Unit price is required")
@@ -93,7 +98,7 @@ export function CreatePurchaseOrderDialog() {
   const form = useForm<FormData>({
     resolver: zodResolver(purchaseOrderSchema),
     defaultValues: {
-      items: [{ productId: "", quantity: "", unitPrice: "" }],
+      items: [{ description: "", productId: "", quantity: "", unitPrice: "" }],
       deliveryDate: defaultDeliveryDate,
       destinationStoreId: "", // Default empty
       paymentMethod: "CASH",
@@ -146,7 +151,9 @@ export function CreatePurchaseOrderDialog() {
           paymentMethod: data.paymentMethod,
           notes: data.notes,
           items: data.items.map(item => ({
-            productId: parseInt(item.productId),
+            description: item.description.trim(),
+            // Sent only when a product was linked; the server treats a missing id as free text.
+            ...(item.productId ? { productId: parseInt(item.productId) } : {}),
             quantity: parseInt(item.quantity),
             unitPrice: parseFloat(item.unitPrice),
           })),
@@ -192,7 +199,7 @@ export function CreatePurchaseOrderDialog() {
       setOpen(false);
       setDocuments([]);
       form.reset({
-        items: [{ productId: "", quantity: "", unitPrice: "" }],
+        items: [{ description: "", productId: "", quantity: "", unitPrice: "" }],
         deliveryDate: defaultDeliveryDate,
         paymentMethod: "CASH",
       });
@@ -216,12 +223,20 @@ export function CreatePurchaseOrderDialog() {
     createPurchaseOrder.mutate(data);
   };
 
-  const handleProductChange = (index: number, productId: string | null) => {
-    // The picker has no "clear" entry, so this only guards the `null` its onChange type allows.
+  // Linking a product is optional and only saves typing: it fills the description and, when the
+  // price is still blank, the unit price from the catalogue. The order line itself needs neither.
+  const handleProductLink = (index: number, productId: string | null) => {
+    form.setValue(`items.${index}.productId`, productId ?? "", { shouldValidate: true });
     if (!productId) return;
-    form.setValue(`items.${index}.productId`, productId, { shouldValidate: true });
+
     const selectedProduct = products.find((p) => p.id.toString() === productId);
-    if (selectedProduct) {
+    if (!selectedProduct) return;
+
+    if (!form.getValues(`items.${index}.description`)?.trim()) {
+      form.setValue(`items.${index}.description`, selectedProduct.name, { shouldValidate: true });
+    }
+    const currentPrice = form.getValues(`items.${index}.unitPrice`);
+    if (!currentPrice || Number(currentPrice) <= 0) {
       form.setValue(`items.${index}.unitPrice`, selectedProduct.price.toString());
     }
   };
@@ -381,7 +396,7 @@ export function CreatePurchaseOrderDialog() {
                     const items = form.getValues("items");
                     form.setValue("items", [
                       ...items,
-                      { productId: "", quantity: "", unitPrice: "" },
+                      { description: "", productId: "", quantity: "", unitPrice: "" },
                     ]);
                   }}
                 >
@@ -391,30 +406,48 @@ export function CreatePurchaseOrderDialog() {
               </div>
 
               {form.watch("items").map((_, index) => (
-                <div key={index} className="flex gap-4">
-                  <FormField
-                    control={form.control}
-                    name={`items.${index}.productId`}
-                    render={({ field }) => (
-                      // The product name is the long value in this row, so it takes twice the width
-                      // of the two numbers beside it - that is what stops every row reading
-                      // "SmartLif... PW...".
-                      <FormItem className="min-w-0 flex-[2]">
-                        <FormControl>
-                          <SearchableSelect
-                            value={field.value || null}
-                            onChange={(value) => handleProductChange(index, value)}
-                            options={productOptions}
-                            placeholder="Select product"
-                            searchPlaceholder="Search by name or SKU..."
-                            emptyMessage="No products found."
-                            aria-label={`Product ${index + 1}`}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <div key={index} className="flex items-start gap-4">
+                  {/* The line is the supplier's wording, not a catalogue row. The description takes
+                      twice the width of the numbers beside it because it is the long value; the
+                      product link below it is optional and only saves typing. */}
+                  <div className="min-w-0 flex-[2] space-y-2">
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.description`}
+                      render={({ field }) => (
+                        <FormItem className="min-w-0">
+                          <FormControl>
+                            <Input
+                              placeholder="Item description (as the supplier lists it)"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name={`items.${index}.productId`}
+                      render={({ field }) => (
+                        <FormItem className="min-w-0">
+                          <FormControl>
+                            <SearchableSelect
+                              value={field.value || null}
+                              onChange={(value) => handleProductLink(index, value)}
+                              options={productOptions}
+                              placeholder="Link existing product (optional)"
+                              searchPlaceholder="Search by name or SKU..."
+                              emptyMessage="No products found."
+                              aria-label={`Product ${index + 1}`}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
                   <FormField
                     control={form.control}
@@ -483,9 +516,11 @@ export function CreatePurchaseOrderDialog() {
             />
 
             <p className="text-xs text-muted-foreground">
-              Creating this order records a "Supplier purchases" expense for its total in Finance,
-              dated today and paid by the method chosen above. Cancelling the order voids that
-              entry.
+              Each line is the supplier's own wording, so you can order something the catalogue does
+              not have yet. Linking a product is optional; a line without one becomes a product
+              automatically when the goods are received. Creating this order records a "Supplier
+              purchases" expense for its total in Finance, dated today and paid by the method chosen
+              above. Cancelling the order voids that entry.
             </p>
 
             <div className="flex justify-end gap-4">

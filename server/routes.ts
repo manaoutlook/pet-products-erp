@@ -160,7 +160,12 @@ const createPurchaseOrderSchema = z.object({
   paymentMethod: z.enum(PAYMENT_METHODS).default("CASH"),
   notes: z.string().optional(),
   items: z.array(z.object({
-    productId: z.number().positive("Product ID is required"),
+    // The supplier's own wording for the line. This is what the PO prints and what the goods
+    // receipt turns into a product master, so it is the one field a line cannot do without.
+    description: z.string().trim().min(1, "Item description is required").max(500, "Description is too long"),
+    // Optional link to a catalogue product (a reorder, or a line the buyer already matched).
+    // Left out when the buyer is ordering something the catalogue does not have yet.
+    productId: z.number().positive("Product ID must be positive").optional(),
     quantity: z.number().positive("Quantity must be positive"),
     unitPrice: z.number().positive("Unit price must be positive"), // VND amount
   })).min(1, "At least one item is required"),
@@ -214,6 +219,16 @@ const goodsReceiptSchema = z.object({
       z.object({
         itemId: z.number().int().positive("Line id is required"),
         quantity: z.number().int().positive("Received quantity must be a whole number"),
+        // Optional corrections for a line that was ordered as free text. The server mints a
+        // product from the order line's description; these let the receiving user fix the code,
+        // name or category before that happens. Ignored for a line already linked to a product.
+        product: z
+          .object({
+            sku: z.string().trim().min(1, "Product code cannot be blank").max(64).optional(),
+            name: z.string().trim().min(1, "Product name cannot be blank").max(200).optional(),
+            categoryId: z.number().int().positive().optional(),
+          })
+          .optional(),
       })
     )
     .min(1, "Receive at least one line")
@@ -606,7 +621,8 @@ export function registerRoutes(app: Express): Server {
         await tx.insert(purchaseOrderItems).values(
           items.map(item => ({
             purchaseOrderId: newPurchaseOrder.id,
-            productId: item.productId,
+            productId: item.productId ?? null,
+            description: item.description,
             quantity: item.quantity,
             unitPrice: item.unitPrice.toString(), // Store as string for decimal
             totalPrice: (item.quantity * item.unitPrice).toString(), // Store as string for decimal
@@ -1108,6 +1124,12 @@ export function registerRoutes(app: Express): Server {
       // If status changed to 'delivered', update inventory
       if (status === 'delivered' && currentPO.status !== 'delivered') {
         for (const item of currentPO.items) {
+          // A line ordered as free text has no product to stock until it is received through the
+          // goods receipt (which mints and links one). Marking the order delivered in one click
+          // cannot invent a product, so those lines are left to the GRN flow.
+          if (!item.productId) continue;
+          const productId = item.productId;
+
           // AI Agent Note: Search inventory in the specific destination warehouse/store
           const [currentInventory] = await db
             .select({
@@ -1117,7 +1139,7 @@ export function registerRoutes(app: Express): Server {
             .from(inventory)
             .where(
               and(
-                eq(inventory.productId, item.productId),
+                eq(inventory.productId, productId),
                 currentPO.destinationStoreId
                   ? eq(inventory.storeId, currentPO.destinationStoreId)
                   : eq(inventory.inventoryType, 'DC')
@@ -1131,7 +1153,7 @@ export function registerRoutes(app: Express): Server {
               inventoryId: currentInventory.id,
               delta: item.quantity,
               reason: 'po_receipt',
-              productId: item.productId,
+              productId,
               storeId: currentPO.destinationStoreId ?? null,
               refType: 'purchase_order',
               refId: currentPO.id,
@@ -1141,13 +1163,13 @@ export function registerRoutes(app: Express): Server {
             // Create new inventory entry. The supplier is the product's: the purchase
             // order records who it was bought from, but it does not own the product link.
             const product = await db.query.products.findFirst({
-              where: eq(products.id, item.productId),
+              where: eq(products.id, productId),
             });
-            const barcode = generateInventoryBarcode('DC', item.productId.toString(), currentPO.destinationStoreId);
+            const barcode = generateInventoryBarcode('DC', productId.toString(), currentPO.destinationStoreId);
             const [createdInventory] = await db
               .insert(inventory)
               .values({
-                productId: item.productId,
+                productId,
                 quantity: item.quantity,
                 inventoryType: 'DC',
                 storeId: currentPO.destinationStoreId, // Explicitly link to the DC/Warehouse
@@ -1162,7 +1184,7 @@ export function registerRoutes(app: Express): Server {
               inventoryId: createdInventory.id,
               quantity: item.quantity,
               reason: 'po_receipt',
-              productId: item.productId,
+              productId,
               storeId: currentPO.destinationStoreId ?? null,
               refType: 'purchase_order',
               refId: currentPO.id,

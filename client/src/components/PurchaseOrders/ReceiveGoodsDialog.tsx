@@ -65,6 +65,11 @@ const buildReceiveGoodsSchema = (outstandingByItem: Map<number, number>) =>
       notes: z.string().max(2000).optional(),
       /** Keyed by purchase order item id; strings because inputs hold text. */
       receivedQuantities: z.record(z.string(), z.string().optional()),
+      /**
+       * Product codes typed for lines that were ordered as free text. Keyed by item id; blank
+       * means "let the server mint one", and the field is ignored for a line already linked.
+       */
+      productSkus: z.record(z.string(), z.string().optional()),
     })
     .superRefine((data, ctx) => {
       let total = 0;
@@ -113,12 +118,19 @@ interface FormData {
   additionalFeeNote?: string;
   notes?: string;
   receivedQuantities: Record<string, string | undefined>;
+  productSkus: Record<string, string | undefined>;
 }
 
 /** A purchase order line as the dialog needs it to decide what can still be received. */
 export interface ReceivableItem {
   id: number;
-  product: { id: number; name: string; sku: string };
+  /**
+   * The catalogue product, when the order line is linked to one. A line is ordered as free text,
+   * so this is null until the item has been received once - that is when the product is created.
+   */
+  product?: { id: number; name: string; sku: string } | null;
+  /** The supplier's wording for the line; shown when there is no linked product yet. */
+  description?: string | null;
   quantity: number;
   unitPrice: number | string;
   deliveredQuantity?: number | null;
@@ -190,6 +202,7 @@ export function ReceiveGoodsDialog({
     receivedQuantities: Object.fromEntries(
       lines.map((line) => [String(line.item.id), String(line.outstanding)])
     ),
+    productSkus: Object.fromEntries(lines.map((line) => [String(line.item.id), ""])),
   });
 
   const form = useForm<FormData>({
@@ -226,10 +239,18 @@ export function ReceiveGoodsDialog({
     mutationFn: async (data: FormData) => {
       // Only the lines that actually arrived are sent; a zero means "still on the way".
       const receivedItems = lines
-        .map((line) => ({
-          itemId: line.item.id,
-          quantity: Number(data.receivedQuantities?.[String(line.item.id)] || 0),
-        }))
+        .map((line) => {
+          const quantity = Number(data.receivedQuantities?.[String(line.item.id)] || 0);
+          const sku = data.productSkus?.[String(line.item.id)]?.trim();
+
+          // A free-text line carries the product code the user typed, if any. A linked line
+          // never does - the server ignores corrections for it anyway.
+          return {
+            itemId: line.item.id,
+            quantity,
+            ...(!line.item.product && sku ? { product: { sku } } : {}),
+          };
+        })
         .filter((line) => line.quantity > 0);
 
       const response = await fetch(`/api/purchase-orders/${purchaseOrderId}/goods-receipt`, {
@@ -375,10 +396,40 @@ export function ReceiveGoodsDialog({
                   {lines.map(({ item, alreadyReceived, outstanding }) => (
                     <TableRow key={item.id}>
                       <TableCell>
-                        <div className="font-medium">{item.product.name}</div>
-                        <div className="font-mono text-xs text-muted-foreground">
-                          {item.product.sku}
+                        <div className="font-medium">
+                          {item.product?.name ?? item.description ?? `Line ${item.id}`}
                         </div>
+                        {item.product ? (
+                          <div className="font-mono text-xs text-muted-foreground">
+                            {item.product.sku}
+                          </div>
+                        ) : (
+                          // Ordered as free text: the product master is created by this receipt.
+                          // The code is the only thing worth asking for - the name comes from the
+                          // description and the category falls back to "Uncategorized".
+                          <div className="mt-1 space-y-1">
+                            <div className="text-xs text-muted-foreground">
+                              New product - created when you receive it
+                            </div>
+                            <FormField
+                              control={form.control}
+                              name={`productSkus.${item.id}`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormControl>
+                                    <Input
+                                      className="h-8 font-mono text-xs"
+                                      placeholder="Product code (auto if blank)"
+                                      {...field}
+                                      value={field.value ?? ""}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">{item.quantity}</TableCell>
                       <TableCell className="text-right">{alreadyReceived}</TableCell>

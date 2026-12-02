@@ -23,6 +23,16 @@ export function generateReceiptNumber(): string {
   return `GRN-${stamp()}-${random(1000, 9000)}`;
 }
 
+/**
+ * `ITM-YYYYMMDD-NNNN` - the catalogue code minted when a free-text purchase order line is
+ * received and becomes a real product (see `server/goods-receipt.ts`). A product is not created
+ * at order time, so this is the first moment an internal code can exist. Callers must still
+ * check uniqueness - `random()` is a 4-digit bucket, not a sequence.
+ */
+export function generateProductSku(): string {
+  return `ITM-${stamp()}-${random(1000, 9000)}`;
+}
+
 /** `SO-YYYYMMDD-NNNN` - the Sales Order number printed on the customer's order form. */
 export function generateSalesOrderNumber(): string {
   return `SO-${stamp()}-${random(1000, 9000)}`;

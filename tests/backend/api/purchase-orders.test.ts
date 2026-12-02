@@ -112,6 +112,30 @@ describe('Purchase Order Management Tests', () => {
             expect(poWithItems?.items[0].quantity).toBe(10);
             expect(poWithItems?.items[1].quantity).toBe(5);
         });
+
+        it('should store a line that has no catalogue product', async () => {
+            const [po] = await db.insert(purchaseOrders).values({
+                orderNumber: 'PO-TEXT-001',
+                supplierId: testData.suppliers.supplier.id,
+                destinationStoreId: testData.stores.warehouse.id,
+                orderDate: new Date(),
+                status: 'pending',
+                totalAmount: '36000.00',
+            }).returning();
+
+            // The supplier's wording is the line; the product is created when goods are received.
+            const [line] = await db.insert(purchaseOrderItems).values({
+                purchaseOrderId: po.id,
+                productId: null,
+                description: 'Blue dog collar 2cm',
+                quantity: 3,
+                unitPrice: '12000.00',
+                totalPrice: '36000.00',
+            }).returning();
+
+            expect(line.productId).toBeNull();
+            expect(line.description).toBe('Blue dog collar 2cm');
+        });
     });
 
     describe('Purchase Order Status Management', () => {

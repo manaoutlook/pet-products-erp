@@ -56,15 +56,18 @@ if (typeof Element !== 'undefined') {
 }
 
 /**
- * A purchase order line is picked from the whole catalogue, so the picker has to search it -
- * scrolling a native select through 50+ names is what made the dialog unusable. The SKU is
- * searched as well, because several variants share a name prefix.
+ * A purchase order line is the supplier's own wording, not a catalogue row: the buyer must be
+ * able to order something that has no product master yet. Linking an existing product is an
+ * optional convenience, kept for reorders - it fills the description and price but is not
+ * required to save the order.
  */
 const products = [
     { id: 1, name: 'SmartLife DreamSpark Pen', sku: 'SL-DS-001', price: '12000' },
     { id: 2, name: 'SmartLife PandaPop Gel Pen', sku: 'SL-PP-002', price: '15000' },
     { id: 3, name: 'Royal Canin Adult 2kg', sku: 'RC-AD-2', price: '250000' },
 ];
+
+const DESCRIPTION_PLACEHOLDER = 'Item description (as the supplier lists it)';
 
 function setup() {
     vi.stubGlobal(
@@ -130,41 +133,109 @@ async function openProductPicker(user: ReturnType<typeof userEvent.setup>) {
     return { trigger, search };
 }
 
-describe('CreatePurchaseOrderDialog product picker', () => {
+/**
+ * Picks an entry from one of the Radix selects. The trigger also renders a hidden native
+ * `<option>` carrying the same label (form compatibility), so the click is scoped to the
+ * listbox rather than matched document-wide.
+ */
+async function chooseOption(
+    user: ReturnType<typeof userEvent.setup>,
+    label: string
+): Promise<void> {
+    const listbox = await screen.findByRole('listbox');
+    await user.click(await within(listbox).findByText(label));
+}
+
+function submittedBody() {
+    const call = vi
+        .mocked(fetch)
+        .mock.calls.find(
+            ([url, init]) =>
+                String(url) === '/api/purchase-orders' &&
+                (init as RequestInit | undefined)?.method === 'POST'
+        );
+    return call ? JSON.parse(String((call[1] as RequestInit).body)) : null;
+}
+
+/** happy-dom does not perform implicit form submission when a submit button is clicked. */
+function submitForm() {
+    fireEvent.submit(screen.getByRole('dialog').querySelector('form') as HTMLFormElement);
+}
+
+/** Opens the dialog and fills the two header selects that every save needs. */
+async function openWithSupplier(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: /create purchase order/i }));
+    await user.click(screen.getByRole('combobox', { name: /supplier/i }));
+    await chooseOption(user, 'Langwei Technology (ningbo) Co., Ltd.');
+    await user.click(screen.getByRole('combobox', { name: /destination warehouse/i }));
+    await chooseOption(user, 'Mana House');
+}
+
+describe('CreatePurchaseOrderDialog lines', () => {
     afterEach(() => {
         cleanup();
         toastMock.mockClear();
         vi.unstubAllGlobals();
     });
 
-    it('filters the catalogue by product name', async () => {
+    it('saves a line that has no catalogue product', async () => {
         const { user } = setup();
-        const { search } = await openProductPicker(user);
+        await openWithSupplier(user);
 
-        await user.type(search, 'PandaPop');
+        await user.type(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER), 'Blue dog collar, 2cm');
+        await user.type(screen.getByPlaceholderText('Quantity'), '3');
+        await user.type(screen.getByPlaceholderText('Unit Price (VND)'), '12000');
 
-        expect(await screen.findByText('SmartLife PandaPop Gel Pen')).toBeTruthy();
-        expect(screen.queryByText('SmartLife DreamSpark Pen')).toBeNull();
-        expect(screen.queryByText('Royal Canin Adult 2kg')).toBeNull();
+        submitForm();
+
+        await waitFor(() => expect(submittedBody()).toBeTruthy());
+        // No productId: the product master is created when the goods are received.
+        expect(submittedBody().items).toEqual([
+            { description: 'Blue dog collar, 2cm', quantity: 3, unitPrice: 12000 },
+        ]);
     });
 
-    it('finds a product by SKU and fills the unit price from the catalogue', async () => {
+    it('links an existing product and fills the description and price from it', async () => {
         const { user } = setup();
-        const { trigger, search } = await openProductPicker(user);
+        await openWithSupplier(user);
+
+        const trigger = screen.getByRole('combobox', { name: /product 1/i });
+        await user.click(trigger);
+        const search = await screen.findByPlaceholderText('Search by name or SKU...');
+        await screen.findByText(products[0].name);
 
         await user.type(search, 'RC-AD-2');
-
-        // The SKU comes from the option description, so it is shown next to the name too.
-        expect(await screen.findByText('Royal Canin Adult 2kg')).toBeTruthy();
-        expect(screen.queryByText('SmartLife PandaPop Gel Pen')).toBeNull();
-
-        await user.click(screen.getByText('Royal Canin Adult 2kg'));
+        await user.click(await screen.findByText('Royal Canin Adult 2kg'));
 
         expect(trigger).toHaveTextContent('Royal Canin Adult 2kg');
+        expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue(
+            'Royal Canin Adult 2kg'
+        );
         expect(screen.getByPlaceholderText('Unit Price (VND)')).toHaveValue(250000);
+
+        await user.type(screen.getByPlaceholderText('Quantity'), '2');
+        submitForm();
+
+        await waitFor(() => expect(submittedBody()).toBeTruthy());
+        expect(submittedBody().items).toEqual([
+            { description: 'Royal Canin Adult 2kg', productId: 3, quantity: 2, unitPrice: 250000 },
+        ]);
     });
 
-    it('shows a "no products" message instead of an empty dropdown', async () => {
+    it('still requires a description', async () => {
+        const { user } = setup();
+        await openWithSupplier(user);
+
+        await user.type(screen.getByPlaceholderText('Quantity'), '1');
+        await user.type(screen.getByPlaceholderText('Unit Price (VND)'), '5000');
+
+        submitForm();
+
+        expect(await screen.findByText('Item description is required')).toBeTruthy();
+        expect(submittedBody()).toBeNull();
+    });
+
+    it('shows a "no products" message in the optional link picker', async () => {
         const { user } = setup();
         const { search } = await openProductPicker(user);
 
@@ -227,15 +298,12 @@ describe('CreatePurchaseOrderDialog back-dated orders', () => {
         await user.click(screen.getByRole('combobox', { name: /destination warehouse/i }));
         await chooseOption(user, 'Mana House');
 
+        await user.type(
+            screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER),
+            'Royal Canin Adult 2kg'
+        );
         await user.type(screen.getByPlaceholderText('Quantity'), '3');
-
-        // The product picker is a popover: opening it dismisses anything else that is open, so it
-        // is filled last and its search box is only found after the catalogue has rendered.
-        await user.click(screen.getByRole('combobox', { name: /product 1/i }));
-        const search = await screen.findByPlaceholderText('Search by name or SKU...');
-        await screen.findByText(products[0].name);
-        await user.type(search, 'RC-AD-2');
-        await user.click(await screen.findByText('Royal Canin Adult 2kg'));
+        await user.type(screen.getByPlaceholderText('Unit Price (VND)'), '250000');
 
         // `datetime-local` inputs are driven with a change event: typing digit by digit leaves
         // the browser's own date mask half-filled.

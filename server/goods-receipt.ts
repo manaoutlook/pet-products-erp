@@ -1,5 +1,6 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import {
+  categories,
   goodsReceiptItems,
   goodsReceipts,
   inventory,
@@ -10,7 +11,7 @@ import {
 } from "@db/schema";
 import type { DbClient } from "./db-types";
 import { applyStockChange, recordOpeningStock, StockError } from "./stock-ledger";
-import { generateInventoryBarcode, generateReceiptNumber } from "./numbering";
+import { generateInventoryBarcode, generateProductSku, generateReceiptNumber } from "./numbering";
 
 /**
  * Receiving a purchase order: the one place that turns "the truck arrived" into stock,
@@ -63,10 +64,23 @@ export interface LineAllocation {
   landedCostPerUnit: number;
 }
 
+/**
+ * Corrections for a line that was ordered as free text. The server mints a product from the
+ * order line's description; these let the receiving user fix the code, name or category before
+ * that happens. Ignored for a line that already points at a product.
+ */
+export interface ReceiptLineProductOverride {
+  sku?: string;
+  name?: string;
+  categoryId?: number;
+}
+
 /** A line that arrived: which order line, and how many units. */
 export interface ReceiptLineInput {
   itemId: number;
   quantity: number;
+  /** Only used when the order line is not linked to a product yet. */
+  product?: ReceiptLineProductOverride;
 }
 
 export interface ReceiveGoodsInput extends LandedCostInput {
@@ -155,6 +169,143 @@ export function allocateLandedCost(
   });
 }
 
+
+/**
+ * The category a product created on the fly falls back to.
+ *
+ * `products.category_id` is NOT NULL, and a product minted at goods receipt has no category of
+ * its own yet. The name is matched case-insensitively so the seeded row (migration 0039) and one
+ * created here never both exist; if neither is there it is created on the spot, because a
+ * receiving dock must not be blocked by missing master data.
+ */
+async function resolveDefaultCategoryId(executor: DbClient): Promise<number> {
+  const existing = await executor.query.categories.findFirst({
+    where: sql`lower(${categories.name}) = 'uncategorized'`,
+  });
+  if (existing) return existing.id;
+
+  const [created] = await executor
+    .insert(categories)
+    .values({
+      name: "Uncategorized",
+      description: "Placeholder category for products created automatically at goods receipt.",
+    })
+    .returning({ id: categories.id });
+
+  return created.id;
+}
+
+/**
+ * A product code for a product minted at goods receipt.
+ *
+ * A code typed by the receiving user wins when it is free. Otherwise one is generated, retrying
+ * until it does not clash: `generateProductSku` ends in four random digits and `products.sku` is
+ * unique, so a single attempt can lose the birthday-bound lottery on a busy day.
+ */
+async function resolveProductSku(executor: DbClient, preferred?: string): Promise<string> {
+  const wanted = preferred?.trim();
+  if (wanted) {
+    const clash = await executor.query.products.findFirst({ where: eq(products.sku, wanted) });
+    if (!clash) return wanted;
+
+    throw new StockError(
+      `Product code ${wanted} is already used by another product`,
+      409,
+      "Enter a different product code on the receipt, or link this line to the existing product."
+    );
+  }
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const sku = generateProductSku();
+    const clash = await executor.query.products.findFirst({ where: eq(products.sku, sku) });
+    if (!clash) return sku;
+  }
+
+  throw new StockError(
+    "Could not generate a unique product code",
+    500,
+    "Enter a product code on the receipt and try again."
+  );
+}
+
+/**
+ * The product a received line belongs to, creating the master record when this is the first time
+ * the item has arrived.
+ *
+ * A purchase order line only has to carry the supplier's wording. The catalogue product is
+ * resolved here, at the moment stock first exists:
+ *  1. the line is already linked -> use it (a reorder, or a later shipment of a created product);
+ *  2. this supplier already sells an item with the same description -> reuse it, so reordering
+ *     "Royal Canin Adult 2kg" every month does not mint a new product each time;
+ *  3. otherwise create the product, priced at what this shipment actually paid per unit.
+ * The caller writes the id back onto the order line so later shipments skip straight to step 1.
+ */
+async function resolveReceiptProduct(
+  executor: DbClient,
+  args: {
+    order: typeof purchaseOrders.$inferSelect;
+    item: typeof purchaseOrderItems.$inferSelect;
+    override?: ReceiptLineProductOverride;
+    /** Landed cost of one unit on this shipment - the best price known at creation time. */
+    landedCostPerUnit: number;
+  }
+): Promise<number> {
+  const { order, item, override } = args;
+
+  if (item.productId) {
+    // Already in the catalogue. Only a correction the user actually typed is written.
+    const patch: Partial<typeof products.$inferInsert> = {};
+    if (override?.sku) patch.sku = override.sku;
+    if (override?.name) patch.name = override.name;
+    if (override?.categoryId) patch.categoryId = override.categoryId;
+
+    if (Object.keys(patch).length > 0) {
+      await executor
+        .update(products)
+        .set({ ...patch, updatedAt: new Date() })
+        .where(eq(products.id, item.productId));
+    }
+
+    return item.productId;
+  }
+
+  const description = (item.description ?? "").trim();
+  const fallbackName = description || `Purchase order line ${item.id}`;
+
+  // Reorder of something this supplier already provides: same supplier, same wording.
+  if (description) {
+    const existing = await executor.query.products.findFirst({
+      where: and(
+        eq(products.supplierId, order.supplierId),
+        sql`lower(${products.name}) = ${description.toLowerCase()}`
+      ),
+    });
+    if (existing) return existing.id;
+  }
+
+  const categoryId = override?.categoryId ?? (await resolveDefaultCategoryId(executor));
+  const sku = await resolveProductSku(executor, override?.sku);
+  const name = (override?.name ?? fallbackName).slice(0, 200);
+  // VND has no cents in practice, but every money column is NUMERIC(15,2) and the quote may be
+  // fractional, so keep two decimals rather than letting the driver decide.
+  const price = money(args.landedCostPerUnit).toFixed(2);
+
+  const [created] = await executor
+    .insert(products)
+    .values({
+      name,
+      description,
+      sku,
+      price,
+      // The landing price is the same number at creation time; b2b/b2c stay blank until priced.
+      landingPrice: price,
+      categoryId,
+      supplierId: order.supplierId,
+    })
+    .returning({ id: products.id });
+
+  return created.id;
+}
 
 /**
  * Book goods in: create the receipt, stock what actually arrived, spread *this shipment's* fees
@@ -276,7 +427,7 @@ export async function receiveGoods(
       );
     }
 
-    return { item, quantity: request.quantity };
+    return { item, quantity: request.quantity, productOverride: request.product };
   });
 
   if (lines.length === 0) {
@@ -310,6 +461,20 @@ export async function receiveGoods(
     ...line,
     allocation: allocations[index],
   }));
+
+  // Resolve every line to a catalogue product before stock is written. A line ordered as free
+  // text becomes a real product here - priced at what this shipment actually paid per unit -
+  // and the line is linked to it, so the next shipment of the same item just reuses it.
+  const productIdByItemId = new Map<number, number>();
+  for (const line of receiptLines) {
+    const productId = await resolveReceiptProduct(executor, {
+      order,
+      item: line.item,
+      override: line.productOverride,
+      landedCostPerUnit: line.allocation.landedCostPerUnit,
+    });
+    productIdByItemId.set(line.item.id, productId);
+  }
 
   const actualDeliveryDate =
     input.actualDeliveryDate instanceof Date
@@ -350,16 +515,17 @@ export async function receiveGoods(
   for (const line of receiptLines) {
     const item = line.item;
     const receivedQuantity = line.quantity;
+    const productId = productIdByItemId.get(item.id)!;
 
     // A stock row's supplier is the product's supplier. The order says who the goods were
     // bought from, but the product master is the single source of truth for the link, so
     // the receipt copies it rather than setting its own.
     const product = await executor.query.products.findFirst({
-      where: eq(products.id, item.productId),
+      where: eq(products.id, productId),
     });
 
     if (!product) {
-      throw new StockError(`Product with ID ${item.productId} not found`, 400);
+      throw new StockError(`Product with ID ${productId} not found`, 400);
     }
 
     const [currentInventory] = await executor
@@ -371,7 +537,7 @@ export async function receiveGoods(
       .from(inventory)
       .where(
         and(
-          eq(inventory.productId, item.productId),
+          eq(inventory.productId, productId),
           order.destinationStoreId
             ? eq(inventory.storeId, order.destinationStoreId)
             : eq(inventory.inventoryType, "DC")
@@ -393,7 +559,7 @@ export async function receiveGoods(
         delta: receivedQuantity,
         reason: "po_receipt",
         transactionType: "PURCHASE_ORDER",
-        productId: item.productId,
+        productId,
         storeId: order.destinationStoreId ?? null,
         refType: "purchase_order",
         refId: order.id,
@@ -404,13 +570,13 @@ export async function receiveGoods(
       const [createdInventory] = await executor
         .insert(inventory)
         .values({
-          productId: item.productId,
+          productId,
           quantity: receivedQuantity,
           inventoryType: "DC",
           storeId: order.destinationStoreId,
           barcode: generateInventoryBarcode(
             "DC",
-            item.productId.toString(),
+            productId.toString(),
             order.destinationStoreId
           ),
           supplierId: product.supplierId ?? null,
@@ -425,7 +591,7 @@ export async function receiveGoods(
         quantity: receivedQuantity,
         reason: "po_receipt",
         transactionType: "PURCHASE_ORDER",
-        productId: item.productId,
+        productId,
         storeId: order.destinationStoreId ?? null,
         refType: "purchase_order",
         refId: order.id,
@@ -462,6 +628,9 @@ export async function receiveGoods(
     await executor
       .update(purchaseOrderItems)
       .set({
+        // Link the line to the product it produced, so the order detail (and the next
+        // shipment) shows the catalogue record instead of the free text.
+        productId: productIdByItemId.get(item.id)!,
         deliveredQuantity: mergedUnits,
         landedCostPerUnit: blendedUnitCost.toFixed(2),
         updatedAt: new Date(),

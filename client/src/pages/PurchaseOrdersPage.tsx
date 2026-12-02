@@ -68,11 +68,17 @@ interface PurchaseOrderAction {
 
 interface PurchaseOrderItem {
   id: number;
-  product: {
+  /**
+   * The catalogue product, when the line is linked to one. Lines are ordered as the supplier's
+   * wording; the product is created (and linked) when the goods are received.
+   */
+  product?: {
     id: number;
     name: string;
     sku: string;
-  };
+  } | null;
+  /** The supplier's wording for this line - what the order prints. */
+  description?: string | null;
   quantity: number;
   unitPrice: number;
   totalPrice: number;
@@ -131,7 +137,8 @@ interface GoodsReceipt {
     purchaseOrderItem?: {
       id: number;
       quantity: number;
-      product?: { id: number; name: string; sku: string };
+      description?: string | null;
+      product?: { id: number; name: string; sku: string } | null;
     };
   }>;
 }
@@ -237,7 +244,7 @@ function PurchaseOrdersPage() {
         totalAmount: order.totalAmount,
         items: (order.items ?? []).map((item) => ({
           productCode: item.product?.sku ?? "",
-          description: item.product?.name ?? "",
+          description: item.product?.name ?? item.description ?? "",
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           totalPrice: item.totalPrice,
@@ -585,8 +592,10 @@ function PurchaseOrdersPage() {
                                     <TableBody>
                                       {selectedOrderDetails.items?.map((item: PurchaseOrderItem) => (
                                         <TableRow key={item.id}>
-                                          <TableCell>{item.product.name}</TableCell>
-                                          <TableCell className="font-mono text-sm">{item.product.sku}</TableCell>
+                                          <TableCell>{item.product?.name ?? item.description ?? "-"}</TableCell>
+                                          <TableCell className="font-mono text-sm">
+                                            {item.product?.sku ?? <span className="text-muted-foreground">not yet created</span>}
+                                          </TableCell>
                                           <TableCell className="text-right">{item.quantity}</TableCell>
                                           <TableCell className="text-right">{formatNumber(item.unitPrice)}</TableCell>
                                           <TableCell className="text-right">{formatNumber(item.totalPrice)}</TableCell>
@@ -669,7 +678,9 @@ function PurchaseOrdersPage() {
                                                 {receipt.items.map((line) => (
                                                   <div key={line.id} className="flex justify-between">
                                                     <span>
-                                                      {line.purchaseOrderItem?.product?.name || `Line ${line.purchaseOrderItem?.id ?? ''}`}
+                                                      {line.purchaseOrderItem?.product?.name
+                                                        || line.purchaseOrderItem?.description
+                                                        || `Line ${line.purchaseOrderItem?.id ?? ''}`}
                                                       {line.purchaseOrderItem
                                                         ? ` (${line.quantity} of ${line.purchaseOrderItem.quantity} units)`
                                                         : ` (${line.quantity} units)`}

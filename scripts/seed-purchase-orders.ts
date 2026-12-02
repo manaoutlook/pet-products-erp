@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { db } from "../db/index.js";
-import { purchaseOrders, purchaseOrderItems, purchaseOrderActions } from "../db/schema.js";
+import { purchaseOrders, purchaseOrderItems, purchaseOrderActions, products } from "../db/schema.js";
 
 async function seedPurchaseOrders() {
   console.log("📋 Seeding Purchase Orders...");
@@ -150,9 +150,19 @@ async function seedPurchaseOrders() {
       { purchaseOrderId: createdOrders[7].id, productId: 20, quantity: 12, unitPrice: "450000.00", totalPrice: "5400000.00", deliveredQuantity: 0 }
     ];
 
+    // The line's `description` is the supplier-facing text that prints on the order, so the seed
+    // copies the linked product's name into it (see migrations/0039 - a line no longer has to
+    // point at a catalogue product, which makes this the only guaranteed label).
+    const productNames = new Map(
+      (await db.select({ id: products.id, name: products.name }).from(products)).map((p) => [p.id, p.name])
+    );
+
     const createdItems = [];
     for (const item of orderItemsData) {
-      const result = await db.insert(purchaseOrderItems).values(item).returning();
+      const result = await db.insert(purchaseOrderItems).values({
+        ...item,
+        description: productNames.get(item.productId) ?? `Product ${item.productId}`,
+      }).returning();
       createdItems.push(result[0]);
     }
     console.log(`✓ Created ${createdItems.length} purchase order items`);
