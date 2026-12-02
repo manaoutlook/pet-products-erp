@@ -115,6 +115,29 @@ export interface WooConnectionTest {
 
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 
+/**
+ * How long one WooCommerce call may take.
+ *
+ * AI Agent Note - the 15s default was optimistic for a real shop:
+ * b2b.smartlife-vn.com answers even a one-row, unauthenticated GET in ~2s (8s cold), because every
+ * REST hit boots all of WordPress and WooCommerce. A `products/batch` write of 57 products then
+ * needs far more than 15s, so the sync used to spend 3 x 15s timing out and report "Sent 0 of 57
+ * product(s), 57 failed." with no cause. `WOO_TIMEOUT_MS` (read from `.env`, which `start_prod.sh`
+ * exports) lets an operator raise it without a rebuild. Clamped to 110s: the ERP's nginx waits 120s
+ * on `/`, and a call that outlives the proxy only turns a slow shop into a 504 in the UI.
+ */
+function defaultTimeoutMs(): number {
+  const configured = Number(process.env.WOO_TIMEOUT_MS);
+  if (!Number.isFinite(configured) || configured <= 0) return DEFAULT_WOO_TIMEOUT_MS;
+
+  return Math.min(Math.max(configured, 5_000), 110_000);
+}
+
+/** `AbortSignal.timeout` rejects with a DOMException named TimeoutError. */
+function isTimeoutError(error: unknown): boolean {
+  return (error as { name?: string } | null)?.name === "TimeoutError";
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -138,7 +161,7 @@ export class WooCommerceClient {
     this.consumerKey = config.consumerKey;
     this.consumerSecret = config.consumerSecret;
     this.authHeader = `Basic ${Buffer.from(`${config.consumerKey}:${config.consumerSecret}`).toString("base64")}`;
-    this.timeoutMs = config.timeoutMs ?? DEFAULT_WOO_TIMEOUT_MS;
+    this.timeoutMs = config.timeoutMs ?? defaultTimeoutMs();
     this.maxRetries = config.maxRetries ?? 2;
   }
 
@@ -208,11 +231,18 @@ export class WooCommerceClient {
         );
       } catch (error) {
         lastTransportError = error;
-        if (attempt < this.maxRetries) {
+        // A timeout already means "the shop is too slow for this call". Repeating it twice more
+        // triples the wait and still fails; one retry covers a real blip, then the run reports it.
+        const retries = isTimeoutError(error) ? Math.min(this.maxRetries, 1) : this.maxRetries;
+        if (attempt < retries) {
           await delay(300 * (attempt + 1));
           continue;
         }
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = isTimeoutError(error)
+          ? `no answer within ${Math.round(this.timeoutMs / 1000)}s (raise WOO_TIMEOUT_MS if the shop is slow)`
+          : error instanceof Error
+            ? error.message
+            : String(error);
         throw new WooCommerceError(
           `Could not reach ${this.baseUrl}: ${reason}`,
           null,

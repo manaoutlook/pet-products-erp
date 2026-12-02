@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/use-permissions";
+import { formatRunDescription } from "@/lib/sync-result-message";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatQuantity } from "@/utils/format";
 import {
@@ -319,7 +320,7 @@ export default function WebsiteSyncPage() {
             : result.status === "partial"
               ? "Stock pushed, with failures"
               : "Nothing could be pushed",
-        description: `${result.message} (${Math.round(result.durationMs / 1000)}s)`,
+        description: formatRunDescription(result),
         variant: result.status === "failed" ? "destructive" : "success",
       });
     },
