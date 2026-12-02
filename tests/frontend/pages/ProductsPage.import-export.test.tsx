@@ -272,12 +272,47 @@ describe('ProductsPage - import products', () => {
 
         const dialog = await openImportDialog(user);
 
-        const badFile = new File(['Name,SKU\nGel Pen,GEL-1'], 'bad.csv', { type: 'text/csv' });
+        // SKU is the one column the importer cannot work without - every row is
+        // matched to a product by it.
+        const badFile = new File(['Name,Category\nGel Pen,Stationery'], 'bad.csv', { type: 'text/csv' });
         await user.upload(within(dialog).getByLabelText('Product spreadsheet file'), badFile);
 
-        expect(await within(dialog).findByText(/Missing required columns/i)).toBeInTheDocument();
+        expect(await within(dialog).findByText(/Missing required column/i)).toBeInTheDocument();
         expect(within(dialog).getByRole('button', { name: /^import$/i })).toBeDisabled();
         expect(calls.some((call) => call.url === '/api/products/import')).toBe(false);
+    });
+
+    it('accepts a sizes-only sheet (no pricing columns) and posts the dimensions', async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await screen.findByText('USB-C Fast Charger');
+
+        const dialog = await openImportDialog(user);
+
+        const sizeOnly = new File(
+            ['SKU,Weight (kg),Length (cm),Width (cm),Height (cm)', 'GEL-1,0.5,10,2,2'].join('\n'),
+            'sizes.csv',
+            { type: 'text/csv' }
+        );
+        await user.upload(within(dialog).getByLabelText('Product spreadsheet file'), sizeOnly);
+
+        expect(await within(dialog).findByText('1 product found')).toBeInTheDocument();
+
+        await user.click(within(dialog).getByRole('button', { name: /import 1 product/i }));
+
+        await waitFor(() => {
+            expect(calls.some((call) => call.url === '/api/products/import')).toBe(true);
+        });
+
+        const post = calls.find((call) => call.url === '/api/products/import')!;
+        expect(post.body.rows).toHaveLength(1);
+        expect(post.body.rows[0]).toMatchObject({
+            sku: 'GEL-1',
+            weightKg: 0.5,
+            lengthCm: 10,
+            widthCm: 2,
+            heightCm: 2,
+        });
     });
 });
 

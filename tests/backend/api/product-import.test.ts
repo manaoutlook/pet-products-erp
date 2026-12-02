@@ -167,6 +167,98 @@ describe('Product Import', () => {
             expect(await db.select().from(products)).toHaveLength(1);
         });
 
+        it('a prices-only import keeps the existing dimensions and name', async () => {
+            // First import carries the sizes; the second carries only the prices,
+            // like the two separate sheets the shop keeps. The second must not blank
+            // the dimensions (they were "blank" in that file).
+            await importProducts([
+                { ...validRow, weightKg: '0.5', lengthCm: '10', widthCm: '2', heightCm: '3' },
+            ]);
+
+            const result = await importProducts([
+                { sku: 'IMP-001', landingPrice: '20', b2bPrice: '30', b2cPrice: '40' },
+            ]);
+
+            expect(result.updated).toBe(1);
+            expect(result.created).toBe(0);
+            expect(result.errors).toEqual([]);
+
+            const [product] = await db
+                .select()
+                .from(products)
+                .where(eq(products.sku, 'IMP-001'));
+
+            // Prices were updated...
+            expect(Number(product.landingPrice)).toBe(20);
+            expect(Number(product.b2bPrice)).toBe(30);
+            expect(Number(product.b2cPrice)).toBe(40);
+            expect(Number(product.price)).toBe(40);
+            // ...while the dimensions, name and supplier that this file did not touch stay put.
+            expect(Number(product.weightKg)).toBeCloseTo(0.5, 3);
+            expect(Number(product.lengthCm)).toBe(10);
+            expect(Number(product.widthCm)).toBe(2);
+            expect(Number(product.heightCm)).toBe(3);
+            expect(product.name).toBe('Imported Dog Food');
+            expect(product.supplierId).not.toBeNull();
+            expect(product.categoryId).not.toBeNull();
+        });
+
+        it('a sizes-only import keeps the existing prices and name', async () => {
+            // Mirror of the previous case: the file carries only weight/dimensions,
+            // so the stored prices must survive the import.
+            await importProducts([validRow]);
+
+            const result = await importProducts([
+                { sku: 'IMP-001', weightKg: '1.2', lengthCm: '20', widthCm: '4', heightCm: '5' },
+            ]);
+
+            expect(result.updated).toBe(1);
+            expect(result.errors).toEqual([]);
+
+            const [product] = await db
+                .select()
+                .from(products)
+                .where(eq(products.sku, 'IMP-001'));
+
+            // Dimensions were updated...
+            expect(Number(product.weightKg)).toBeCloseTo(1.2, 3);
+            expect(Number(product.lengthCm)).toBe(20);
+            expect(Number(product.widthCm)).toBe(4);
+            expect(Number(product.heightCm)).toBe(5);
+            // ...while the prices, name and minimum stock stayed the same.
+            expect(Number(product.landingPrice)).toBe(8);
+            expect(Number(product.b2bPrice)).toBe(10);
+            expect(Number(product.b2cPrice)).toBe(12.5);
+            expect(Number(product.price)).toBe(12.5);
+            expect(product.name).toBe('Imported Dog Food');
+            expect(product.minStock).toBe(5);
+        });
+
+        it('blank name, category and supplier keep the stored values on update', async () => {
+            await importProducts([validRow]);
+            const [before] = await db
+                .select()
+                .from(products)
+                .where(eq(products.sku, 'IMP-001'));
+
+            const result = await importProducts([{ sku: 'IMP-001', b2cPrice: '99' }]);
+
+            expect(result.updated).toBe(1);
+            expect(result.errors).toEqual([]);
+
+            const [after] = await db
+                .select()
+                .from(products)
+                .where(eq(products.sku, 'IMP-001'));
+
+            expect(after.name).toBe(before.name);
+            expect(after.categoryId).toBe(before.categoryId);
+            expect(after.supplierId).toBe(before.supplierId);
+            expect(Number(after.b2cPrice)).toBe(99);
+            // The description is also left alone because the file did not carry it.
+            expect(after.description).toBe(before.description);
+        });
+
         it('keeps inventory supplier in step when the imported product changes supplier', async () => {
             await importProducts([validRow]);
 
