@@ -225,7 +225,8 @@ export function ProductFormDialog({
                         <Textarea
                           {...field}
                           value={field.value ?? ""}
-                          rows={4}
+                          rows={10}
+                          className="min-h-[240px] resize-y font-mono text-xs"
                           placeholder="Plain text or HTML, e.g. <p><strong>450 g</strong> aluminium body</p>"
                         />
                       </FormControl>
