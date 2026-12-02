@@ -41,15 +41,20 @@ interface ImportFieldDefinition {
 }
 
 export const PRODUCT_IMPORT_FIELDS: ImportFieldDefinition[] = [
-  { key: "name", label: "Name", aliases: ["name", "productname", "product", "itemname", "title"], required: true },
+  // Only SKU is mandatory at the file level: every row is matched to a product by
+  // SKU, and an existing product is merged (blank cells keep the stored value). The
+  // other "required" fields (Name, Category, Supplier, B2C Price) are enforced per
+  // row on the server, and only when the row would create a brand-new product - so a
+  // size-only or price-only sheet can be imported against existing products.
+  { key: "name", label: "Name", aliases: ["name", "productname", "product", "itemname", "title"] },
   { key: "sku", label: "SKU", aliases: ["sku", "skucode", "productcode", "itemcode", "code"], required: true },
   { key: "description", label: "Description", aliases: ["description", "productdescription", "details", "desc"] },
-  { key: "category", label: "Category", aliases: ["category", "categoryname", "productcategory"], required: true },
+  { key: "category", label: "Category", aliases: ["category", "categoryname", "productcategory"] },
   { key: "brand", label: "Brand", aliases: ["brand", "brandname"] },
-  { key: "supplier", label: "Supplier", aliases: ["supplier", "suppliername", "vendor", "vendorname"], required: true },
+  { key: "supplier", label: "Supplier", aliases: ["supplier", "suppliername", "vendor", "vendorname"] },
   { key: "landingPrice", label: "Landing Price", aliases: ["landingprice", "landing", "costprice", "cost", "purchaseprice"] },
   { key: "b2bPrice", label: "B2B Price", aliases: ["b2bprice", "b2b", "wholesaleprice", "wholesale"] },
-  { key: "b2cPrice", label: "B2C Price", aliases: ["b2cprice", "b2c", "retailprice", "retail", "sellingprice", "saleprice", "price"], required: true },
+  { key: "b2cPrice", label: "B2C Price", aliases: ["b2cprice", "b2c", "retailprice", "retail", "sellingprice", "saleprice", "price"] },
   { key: "minStock", label: "Min Stock", aliases: ["minstock", "minstocklevel", "minimumstock", "reorderlevel", "reorderpoint", "minlevel"] },
   { key: "weightKg", label: "Weight (kg)", aliases: ["weightkg", "weightkgs", "weightkilogram", "weightkilograms", "weight", "grossweight", "itemweight"] },
   { key: "lengthCm", label: "Length (cm)", aliases: ["lengthcm", "length", "itemlength"] },

@@ -225,23 +225,38 @@ export async function importProducts(
     };
 
     try {
-      if (!name) {
-        fail("Product name is required");
-        continue;
-      }
       if (!sku) {
         fail("SKU is required");
         continue;
       }
 
-      // B2C (retail) price is mandatory - it is also the value the legacy
-      // `price` column is derived from.
+      // A row is matched to an existing product by SKU. Existing products are
+      // edited with *merge* semantics: a blank cell (or a column missing from the
+      // file) leaves the stored value untouched. That is what makes it safe to
+      // import a size-only sheet and a price-only sheet separately - neither wipes
+      // the columns it does not carry. A brand-new SKU, however, still has to
+      // supply the full set of required fields to be created at all.
+      const existingId = productIdsBySku.get(lower(sku));
+      if (existingId && !updateExisting) {
+        result.skipped += 1;
+        continue;
+      }
+      const isUpdate = Boolean(existingId);
+
+      if (!isUpdate && !name) {
+        fail("Product name is required");
+        continue;
+      }
+
+      // B2C (retail) price is mandatory only for a new product - it is also the
+      // value the legacy `price` column is derived from. On an update a blank
+      // B2C price simply keeps the stored one.
       const b2cPrice = parseImportPrice(raw.b2cPrice);
       if (b2cPrice === "invalid") {
         fail("B2C price is not a valid number");
         continue;
       }
-      if (b2cPrice === null) {
+      if (!isUpdate && b2cPrice === null) {
         fail("B2C price is required");
         continue;
       }
@@ -258,6 +273,9 @@ export async function importProducts(
         continue;
       }
 
+      // A blank minimum reaches a default of 10 for a new product, but must not
+      // reset an existing product's minimum stock on a partial update.
+      const minStockProvided = !isBlank(raw.minStock);
       const minStock = parseImportInteger(raw.minStock, 10);
       if (minStock === "invalid" || minStock < 0) {
         fail("Minimum stock must be a positive number");
@@ -290,26 +308,32 @@ export async function importProducts(
         continue;
       }
 
+      // Category is required for a new product; blank on an update keeps the
+      // product's current category, so a partial sheet need not repeat it.
       const categoryName = toText(raw.category);
-      if (!categoryName) {
+      if (!isUpdate && !categoryName) {
         fail("Category is required");
         continue;
       }
-      if (!createMissing && !categoryIds.has(lower(categoryName))) {
-        fail(`Category not found: ${categoryName}`);
-        continue;
+
+      let categoryId: number | undefined;
+      if (categoryName) {
+        if (!createMissing && !categoryIds.has(lower(categoryName))) {
+          fail(`Category not found: ${categoryName}`);
+          continue;
+        }
+        try {
+          categoryId = await resolveCategory(categoryName);
+        } catch {
+          fail(`Could not resolve category: ${categoryName}`);
+          continue;
+        }
       }
 
-      let categoryId: number;
-      try {
-        categoryId = await resolveCategory(categoryName);
-      } catch {
-        fail(`Could not resolve category: ${categoryName}`);
-        continue;
-      }
-
+      // Brand is optional; when a blank cell is sent on an update the stored
+      // brand is kept (undefined means "do not touch").
       const brandName = toText(raw.brand);
-      let brandId: number | null = null;
+      let brandId: number | undefined;
       if (brandName) {
         if (!createMissing && !brandIds.has(lower(brandName))) {
           fail(`Brand not found: ${brandName}`);
@@ -323,84 +347,89 @@ export async function importProducts(
         }
       }
 
-      // Every product has to be traceable to a supplier - the create/edit form
-      // enforces exactly the same rule, so a row without one is rejected here
-      // instead of producing a product the UI can never save again.
+      // A new product has to be traceable to a supplier - the create/edit form
+      // enforces exactly the same rule. On an update a blank supplier keeps the
+      // product's current supplier (and its inventory rows) unchanged.
       const supplierName = toText(raw.supplier);
-      if (!supplierName) {
+      if (!isUpdate && !supplierName) {
         fail("Supplier is required");
         continue;
       }
-      if (!createMissing && !supplierIds.has(lower(supplierName))) {
-        fail(`Supplier not found: ${supplierName}`);
-        continue;
-      }
-      let supplierId: number;
-      try {
-        supplierId = await resolveSupplier(supplierName);
-      } catch {
-        fail(`Could not resolve supplier: ${supplierName}`);
-        continue;
+
+      let supplierId: number | undefined;
+      if (supplierName) {
+        if (!createMissing && !supplierIds.has(lower(supplierName))) {
+          fail(`Supplier not found: ${supplierName}`);
+          continue;
+        }
+        try {
+          supplierId = await resolveSupplier(supplierName);
+        } catch {
+          fail(`Could not resolve supplier: ${supplierName}`);
+          continue;
+        }
       }
 
       const description = normalizeDescriptionNewlines(toText(raw.description));
-      // The legacy `price` column is NOT NULL and mirrors the retail price.
-      const price = String(b2cPrice);
-
-      const existingId = productIdsBySku.get(lower(sku));
+      const descriptionProvided = !isBlank(raw.description);
 
       if (existingId) {
-        if (!updateExisting) {
-          result.skipped += 1;
-          continue;
+        // Merge update: only the columns this row actually supplies (a non-blank
+        // cell) are written. A size sheet therefore leaves every price untouched,
+        // and a price sheet leaves every dimension untouched.
+        const updateValues: Partial<typeof products.$inferInsert> = {
+          updatedAt: new Date(),
+        };
+
+        if (name) updateValues.name = name;
+        if (descriptionProvided) updateValues.description = description || null;
+        // The legacy `price` column mirrors the retail price; only touch it when a
+        // new B2C price was supplied.
+        if (b2cPrice !== null) {
+          updateValues.b2cPrice = toDecimalOrNull(b2cPrice);
+          updateValues.price = String(b2cPrice);
         }
+        if (landingPrice !== null) updateValues.landingPrice = toDecimalOrNull(landingPrice);
+        if (b2bPrice !== null) updateValues.b2bPrice = toDecimalOrNull(b2bPrice);
+        if (categoryId !== undefined) updateValues.categoryId = categoryId;
+        if (brandId !== undefined) updateValues.brandId = brandId;
+        if (supplierId !== undefined) updateValues.supplierId = supplierId;
+        if (minStockProvided) updateValues.minStock = minStock;
+        if (weightKg !== null) updateValues.weightKg = toDecimalOrNull(weightKg);
+        if (lengthCm !== null) updateValues.lengthCm = toDecimalOrNull(lengthCm);
+        if (widthCm !== null) updateValues.widthCm = toDecimalOrNull(widthCm);
+        if (heightCm !== null) updateValues.heightCm = toDecimalOrNull(heightCm);
 
-        await db
-          .update(products)
-          .set({
-            name,
-            sku,
-            description: description || null,
-            price,
-            landingPrice: toDecimalOrNull(landingPrice),
-            b2bPrice: toDecimalOrNull(b2bPrice),
-            b2cPrice: toDecimalOrNull(b2cPrice),
-            categoryId,
-            brandId,
-            supplierId,
-            minStock,
-            weightKg: toDecimalOrNull(weightKg),
-            lengthCm: toDecimalOrNull(lengthCm),
-            widthCm: toDecimalOrNull(widthCm),
-            heightCm: toDecimalOrNull(heightCm),
-            updatedAt: new Date(),
-          })
-          .where(eq(products.id, existingId));
+        await db.update(products).set(updateValues).where(eq(products.id, existingId));
 
-        // The product owns the supplier; stock rows only mirror it. Keep every existing
-        // inventory row for this product in step with the file that was just imported.
-        await db
-          .update(inventory)
-          .set({ supplierId, updatedAt: new Date() })
-          .where(eq(inventory.productId, existingId));
+        // The product owns the supplier; stock rows only mirror it. Only touch the
+        // inventory rows when the file actually supplied a supplier.
+        if (supplierId !== undefined) {
+          await db
+            .update(inventory)
+            .set({ supplierId, updatedAt: new Date() })
+            .where(eq(inventory.productId, existingId));
+        }
 
         result.updated += 1;
         continue;
       }
 
+      // Create: the required fields were validated above, so categoryId and
+      // supplierId are set and b2cPrice is non-null.
       const [created] = await db
         .insert(products)
         .values({
           name,
           sku,
           description: description || null,
-          price,
+          price: String(b2cPrice),
           landingPrice: toDecimalOrNull(landingPrice),
           b2bPrice: toDecimalOrNull(b2bPrice),
           b2cPrice: toDecimalOrNull(b2cPrice),
-          categoryId,
-          brandId,
-          supplierId,
+          categoryId: categoryId as number,
+          brandId: brandId ?? null,
+          supplierId: supplierId as number,
           minStock,
           weightKg: toDecimalOrNull(weightKg),
           lengthCm: toDecimalOrNull(lengthCm),

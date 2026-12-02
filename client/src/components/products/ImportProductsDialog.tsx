@@ -177,8 +177,9 @@ export function ImportProductsDialog({
         <DialogHeader>
           <DialogTitle>Import Products</DialogTitle>
           <DialogDescription>
-            Upload a CSV or Excel file (.csv, .xlsx, .xls). Products are matched by SKU, so
-            existing products are updated instead of duplicated.
+            Upload a CSV or Excel file (.csv, .xlsx, .xls). Products are matched by SKU.
+            Existing products are <strong>merged</strong>: a blank cell leaves the current
+            value unchanged, so a sizes-only or prices-only sheet won't wipe the other columns.
           </DialogDescription>
         </DialogHeader>
 
@@ -200,9 +201,10 @@ export function ImportProductsDialog({
                   disabled={isReading || isImporting}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Required columns: Name, SKU, Category, Supplier, B2C Price. Optional:
-                  Description, Brand, Landing Price, B2B Price, Min Stock, Weight (kg),
-                  Length (cm), Width (cm), Height (cm).
+                  Required column: SKU. Optional: Name, Description, Category, Brand, Supplier,
+                  Landing Price, B2B Price, B2C Price, Min Stock, Weight (kg), Length (cm),
+                  Width (cm), Height (cm). Blank cells leave existing values unchanged; Name,
+                  Category, Supplier and B2C Price are only required to create a brand-new SKU.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground">Download a blank template:</span>
@@ -275,7 +277,7 @@ export function ImportProductsDialog({
                         {parsed.preview.map((row, index) => (
                           <TableRow key={index}>
                             <TableCell className="max-w-[16rem] truncate">
-                              {cellText(row.name) || <span className="text-destructive">—</span>}
+                              {cellText(row.name) || <span className="text-muted-foreground">—</span>}
                             </TableCell>
                             <TableCell>{cellText(row.sku)}</TableCell>
                             <TableCell>{cellText(row.category)}</TableCell>
