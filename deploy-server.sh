@@ -40,6 +40,20 @@ git reset --hard "origin/$BRANCH"
 echo "==> Installing dependencies (dev deps included: db:push and build need them)"
 NODE_ENV=development npm ci
 
+echo "==> Verifying the installed dependencies"
+# AI Agent Note - same guard as `deploy.sh`, and the reason it exists: this box has 1 GB of RAM, and
+# `npm ci` clears node_modules before installing. An install killed half way leaves the running
+# service with a tree that still answers /api/health but fails every POST - which is exactly how
+# this deployment answered login and the website sync with "Cannot find module '../encodings'"
+# while the deploy's own health check called it "Up". Repair once, then refuse to build/restart on
+# a tree that is still broken.
+if ! npm run --silent deps:verify; then
+  echo "==> node_modules is incomplete - reinstalling from the lockfile"
+  rm -rf node_modules
+  NODE_ENV=development npm ci
+  npm run --silent deps:verify
+fi
+
 echo "==> Releasing a version for this deployment"
 # AI Agent Note - same step as `deploy.sh`, and the same ordering rule: release BEFORE the build,
 # because the build is what freezes the reported version into the running app.

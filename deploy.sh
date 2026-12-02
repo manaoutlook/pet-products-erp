@@ -38,6 +38,19 @@ echo "==> Installing dependencies"
 #     explicitly so the script behaves the same whatever it is launched from.
 NODE_ENV=development npm ci
 
+echo "==> Verifying the installed dependencies"
+# AI Agent Note - `npm ci` deletes node_modules before it installs, so an install that dies half
+# way (OOM, full disk, dropped connection) leaves a tree that boots and answers /api/health but
+# fails every POST while body-parser decodes it: production spent hours answering login and the
+# website sync with "Cannot find module '../encodings'". Verify, repair once, and stop before the
+# build and the restart if it is still broken - `set -e` makes the last call fatal.
+if ! npm run --silent deps:verify; then
+  echo "==> node_modules is incomplete - reinstalling from the lockfile"
+  rm -rf node_modules
+  NODE_ENV=development npm ci
+  npm run --silent deps:verify
+fi
+
 echo "==> Releasing a version for this deployment"
 # AI Agent Note - do not move this below `npm run build`, and do not drop it.
 # `scripts/version.ts release` bumps the patch version in package.json, commits that one-line

@@ -14,6 +14,7 @@ import { apiLimiter } from "./rate-limit";
 import { APP_ENV_VAR, environmentInfo } from "@shared/environment";
 import { appVersion } from "./app-version";
 import { registerVersionRoutes } from "./version-routes";
+import { formatDependencyProblems, verifyRuntimeDependencies } from "./dependencies";
 
 // `tsx watch` and `node dist/index.js` both end silently when the process dies
 // from an unhandled error, and under `tsx watch` the supervisor then just sits
@@ -133,6 +134,17 @@ app.use(errorHandler);
 
 // Only start the server if not running in test mode
 if (process.env.NODE_ENV !== 'test') {
+  // AI Agent Note - refuse to serve a node_modules that cannot answer a POST.
+  // A half-finished `npm ci` boots, passes /api/health (a GET), and then fails every body-parsing
+  // request - production spent hours telling logins and the website sync "Cannot find module
+  // '../encodings'". Exiting here turns that into a failed unit and one readable log line, and
+  // `start_prod.sh` / the deploy health check report it instead of declaring the box "Up".
+  const dependencyProblems = verifyRuntimeDependencies();
+  if (dependencyProblems.length > 0) {
+    console.error(`[boot] ${formatDependencyProblems(dependencyProblems)}`);
+    process.exit(1);
+  }
+
   (async () => {
     // The two licensed VAT companies (CI / HI) must exist before the first invoice is issued.
     // Migration 0022 seeds them, but a database built by `npm run db:push` has the table and no

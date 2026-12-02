@@ -20,6 +20,7 @@
     "version:bump": "tsx scripts/version.ts bump",
     "version:release": "tsx scripts/version.ts release",
     "version:compare": "tsx scripts/version.ts compare",
+    "deps:verify": "tsx scripts/verify-dependencies.ts",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed-sample-data.ts",
     "db:seed-inventory": "tsx scripts/seed-inventory.ts",

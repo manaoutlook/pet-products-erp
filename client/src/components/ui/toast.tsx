@@ -1,7 +1,7 @@
 import * as React from "react"
 import * as ToastPrimitives from "@radix-ui/react-toast"
 import { cva, type VariantProps } from "class-variance-authority"
-import { Copy, X } from "lucide-react"
+import { Check, Copy, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -103,6 +103,18 @@ const ToastTitle = React.forwardRef<
 ))
 ToastTitle.displayName = ToastPrimitives.Title.displayName
 
+/**
+ * The copy button sits *beside* the text, never inside its scroll area.
+ *
+ * AI Agent Note - why the layout is this explicit:
+ * The first version wrapped a `justify-between` row around a scrollable description. A failed sync
+ * renders a stack trace - one unbroken path such as
+ * `/opt/SmartERP/node_modules/iconv-lite/lib/index.js` - that is wider than the toast. The text
+ * could not shrink (flex items default to `min-width: auto`), so the copy button was laid out past
+ * the visible edge of the horizontally scrollable row: a red toast with no way to copy it.
+ * `min-w-0` + `break-words`/`anywhere` on the text and `shrink-0` on the button keep the button on
+ * screen no matter how long the message is.
+ */
 const ToastDescription = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Description>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Description> & {
@@ -110,40 +122,45 @@ const ToastDescription = React.forwardRef<
   }
 >(({ className, children, showCopy = false, ...props }, ref) => {
   const [copied, setCopied] = React.useState(false);
+  const copyable = typeof children === "string" ? children : null;
 
   const handleCopy = async () => {
-    if (typeof children === 'string') {
-      try {
-        await navigator.clipboard.writeText(children);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } catch (error) {
-        // Fallback: log error instead of throwing
-        console.warn('Failed to copy to clipboard:', error);
-      }
+    if (copyable === null) return;
+
+    try {
+      await navigator.clipboard.writeText(copyable);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      // A denied clipboard (insecure origin, permission) must not break the toast.
+      console.warn("Failed to copy the toast message:", error);
     }
   };
 
   return (
-    <div className="flex items-start justify-between gap-2 max-w-full overflow-y-auto max-h-[200px]">
+    <div className="flex w-full min-w-0 items-start gap-2">
       <ToastPrimitives.Description
         ref={ref}
         className={cn(
-          "text-sm opacity-90 group-[.destructive]:font-bold group-[.destructive]:opacity-100 group-[.success]:font-bold group-[.success]:opacity-100",
+          "min-w-0 flex-1 break-words [overflow-wrap:anywhere] overflow-y-auto max-h-[200px] text-sm opacity-90 group-[.destructive]:font-bold group-[.destructive]:opacity-100 group-[.success]:font-bold group-[.success]:opacity-100",
           className
         )}
         {...props}
       >
         {children}
       </ToastPrimitives.Description>
-      {showCopy && typeof children === "string" && (
+      {showCopy && copyable !== null && (
         <button
+          type="button"
           onClick={handleCopy}
-          className="rounded p-1 hover:bg-background/10 focus:outline-none focus:ring-2 focus:ring-ring flex items-center"
-          title={copied ? "Copied!" : "Copy error message"}
-          style={{ zIndex: 1000 }}
+          // White on the red/green variants and always visible - an error nobody can copy is
+          // the same as no error message.
+          className="shrink-0 rounded p-1 text-muted-foreground opacity-80 transition-opacity hover:bg-secondary hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring group-[.destructive]:text-white group-[.destructive]:hover:bg-white/20 group-[.success]:text-white group-[.success]:hover:bg-white/20"
+          aria-label={copied ? "Message copied" : "Copy message"}
+          title={copied ? "Copied!" : "Copy message"}
+          data-testid="toast-copy"
         >
-          <Copy className="h-4 w-4" />
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         </button>
       )}
     </div>
