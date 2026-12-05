@@ -226,7 +226,7 @@ export function EditCustomerProfileDialog({ profile, open, onOpenChange }: EditC
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="Acme Pet Supplies Co."
+                          placeholder="Acme Supplies Co."
                           autoComplete="organization"
                         />
                       </FormControl>

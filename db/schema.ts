@@ -309,7 +309,7 @@ export const purchaseOrderActions = pgTable("purchase_order_actions", {
 
 // Customer Profiles table
 //
-// A customer profile describes the *account*, not a pet. `customerType` says whether the
+// A customer profile describes the *account* itself. `customerType` says whether the
 // account is a business (`B2B`) or an end consumer (`B2C`) - it is rendered as a dropdown
 // and validated against CUSTOMER_TYPES. `mobileNumber` holds the mobile number and is the
 // natural key used to look a customer up at the till; `landLineNumber` is the optional

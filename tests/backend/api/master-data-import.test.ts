@@ -162,7 +162,7 @@ describe('Master Data Import & Bulk Delete', () => {
     describe('Brand import', () => {
         it('creates brands from the rows', async () => {
             const result = await importBrands([
-                { name: 'Pedigree', description: 'Dog food brand' },
+                { name: 'PrimeGrade', description: 'Dog food brand' },
                 { name: 'Whiskas', description: '' },
             ]);
 
@@ -170,13 +170,13 @@ describe('Master Data Import & Bulk Delete', () => {
             expect(result.errors).toEqual([]);
 
             const all = await db.select().from(brands);
-            expect(all.map((brand) => brand.name).sort()).toEqual(['Pedigree', 'Whiskas']);
+            expect(all.map((brand) => brand.name).sort()).toEqual(['PrimeGrade', 'Whiskas']);
         });
 
         it('updates the description of a brand matched by name', async () => {
             const [existing] = await db
                 .insert(brands)
-                .values({ name: 'Pedigree', description: 'Old' })
+                .values({ name: 'PrimeGrade', description: 'Old' })
                 .returning();
 
             const result = await importBrands([
@@ -281,7 +281,7 @@ describe('Master Data Import & Bulk Delete', () => {
 
         it('accepts an external picture URL for a brand', async () => {
             const result = await importBrands([
-                { name: 'Pedigree', description: '', imageUrl: EXTERNAL },
+                { name: 'PrimeGrade', description: '', imageUrl: EXTERNAL },
             ]);
 
             expect(result.created).toBe(1);
@@ -289,7 +289,7 @@ describe('Master Data Import & Bulk Delete', () => {
             const [brand] = await db
                 .select()
                 .from(brands)
-                .where(eq(brands.name, 'Pedigree'));
+                .where(eq(brands.name, 'PrimeGrade'));
             expect(brand.imageUrl).toBe(EXTERNAL);
         });
 
@@ -315,11 +315,11 @@ describe('Master Data Import & Bulk Delete', () => {
         it('keeps the stored picture when the cell is empty', async () => {
             const [existing] = await db
                 .insert(brands)
-                .values({ name: 'Pedigree', description: 'Dog food brand', imageUrl: UPLOADED })
+                .values({ name: 'PrimeGrade', description: 'Dog food brand', imageUrl: UPLOADED })
                 .returning();
 
             const result = await importBrands([
-                { name: 'Pedigree', description: 'Updated', imageUrl: '' },
+                { name: 'PrimeGrade', description: 'Updated', imageUrl: '' },
             ]);
 
             expect(result.updated).toBe(1);
@@ -334,7 +334,7 @@ describe('Master Data Import & Bulk Delete', () => {
 
         it('rejects a row whose picture cell is not an image URL', async () => {
             const result = await importBrands([
-                { name: 'Pedigree', description: '', imageUrl: '/etc/passwd' },
+                { name: 'PrimeGrade', description: '', imageUrl: '/etc/passwd' },
             ]);
 
             expect(result.created).toBe(0);

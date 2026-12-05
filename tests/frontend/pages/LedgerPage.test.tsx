@@ -23,7 +23,7 @@ vi.mock("@/hooks/use-toast", () => ({
 vi.mock("@/hooks/use-company", () => ({
   useCompanyInfo: () => ({
     company: {
-      companyName: "Pet Products Ltd",
+      companyName: "Smart Products Ltd",
       registeredAddress: "1 Nguyen Hue, Ho Chi Minh City",
       deliveryAddress: "1 Nguyen Hue, Ho Chi Minh City",
       taxId: "0123456789",
@@ -250,7 +250,7 @@ describe("LedgerPage", () => {
     const html = printWindow.document.write.mock.calls[0][0] as string;
     expect(html).toContain("CASH BOOK");
     expect(html).toContain("Money in");
-    expect(html).toContain("Pet Products Ltd");
+    expect(html).toContain("Smart Products Ltd");
     expect(printWindow.print).toHaveBeenCalled();
   });
 

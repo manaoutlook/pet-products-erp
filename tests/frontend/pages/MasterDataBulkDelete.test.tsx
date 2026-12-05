@@ -164,7 +164,7 @@ describe('Master data pages - bulk delete', () => {
             createFetchMock(
                 '/api/brands',
                 [
-                    { id: 1, name: 'Pedigree', description: 'Dog food', createdAt: now, updatedAt: now },
+                    { id: 1, name: 'PrimeGrade', description: 'Dog food', createdAt: now, updatedAt: now },
                     { id: 2, name: 'Whiskas', description: 'Cat food', createdAt: now, updatedAt: now },
                 ],
                 calls,
@@ -175,7 +175,7 @@ describe('Master data pages - bulk delete', () => {
         const user = userEvent.setup();
         renderPage(<BrandsPage />);
 
-        await screen.findByText('Pedigree');
+        await screen.findByText('PrimeGrade');
 
         await user.click(screen.getByLabelText('Select all brands'));
         expect(screen.getByText('2 selected')).toBeTruthy();

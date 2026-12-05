@@ -39,7 +39,7 @@ const categories = [
 const brands = [
     {
         id: 1,
-        name: 'Pedigree',
+        name: 'PrimeGrade',
         description: 'Dog food brand',
         createdAt: now,
         updatedAt: now,
@@ -49,7 +49,7 @@ const brands = [
 const suppliers = [
     {
         id: 1,
-        name: 'Acme Pet Supplies',
+        name: 'Acme Supplies',
         contactInfo: 'acme@example.com',
         address: '123 Main St',
         createdAt: now,
@@ -176,7 +176,7 @@ describe('Master data pages - success toast styling', () => {
             <BrandsPage />,
             brands,
             '/api/brands',
-            'Pedigree',
+            'PrimeGrade',
             'Are you sure you want to delete this brand?'
         );
 
@@ -192,7 +192,7 @@ describe('Master data pages - success toast styling', () => {
             <SuppliersPage />,
             suppliers,
             '/api/suppliers',
-            'Acme Pet Supplies',
+            'Acme Supplies',
             'Are you sure you want to delete this supplier?'
         );
 

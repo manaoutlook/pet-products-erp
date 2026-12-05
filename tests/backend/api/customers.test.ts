@@ -124,22 +124,22 @@ describe('Customer Management Tests', () => {
         it('should store the company name separately from the contact person', async () => {
             const [customer] = await db.insert(customerProfiles).values({
                 mobileNumber: '0904848484',
-                companyName: 'Acme Pet Supplies Co.',
+                companyName: 'Acme Supplies Co.',
                 contactPerson: 'Tran Van Binh',
-                email: 'binh@acmepet.example',
+                email: 'binh@acmesupplies.example',
                 address: '12 Le Loi, District 1, Ho Chi Minh City',
                 customerType: 'B2B',
             }).returning();
 
-            expect(customer.companyName).toBe('Acme Pet Supplies Co.');
+            expect(customer.companyName).toBe('Acme Supplies Co.');
             expect(customer.contactPerson).toBe('Tran Van Binh');
 
             const [updated] = await db.update(customerProfiles)
-                .set({ companyName: 'Acme Pet Supplies JSC' })
+                .set({ companyName: 'Acme Supplies JSC' })
                 .where(eq(customerProfiles.id, customer.id))
                 .returning();
 
-            expect(updated.companyName).toBe('Acme Pet Supplies JSC');
+            expect(updated.companyName).toBe('Acme Supplies JSC');
             // Renaming the account must not rewrite who we deal with.
             expect(updated.contactPerson).toBe('Tran Van Binh');
         });
@@ -608,10 +608,10 @@ describe('Customer Management Tests', () => {
             const parsed = insertCustomerProfileSchema.parse({
                 ...baseProfile,
                 mobileNumber: '0901234567',
-                companyName: '  Acme Pet Supplies Co.  ',
+                companyName: '  Acme Supplies Co.  ',
             });
 
-            expect(parsed.companyName).toBe('Acme Pet Supplies Co.');
+            expect(parsed.companyName).toBe('Acme Supplies Co.');
 
             // A B2C walk-in leaves the box empty; the column is nullable, not "".
             const blank = insertCustomerProfileSchema.parse({

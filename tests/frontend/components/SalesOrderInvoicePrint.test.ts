@@ -20,8 +20,8 @@ const invoice: SalesOrderInvoicePayload = {
     },
     sellerMissingFields: [],
     buyer: {
-        name: 'Pet Shop A',
-        companyName: 'Pet Shop A',
+        name: 'Smart Shop A',
+        companyName: 'Smart Shop A',
         taxId: '0319999999',
         address: '99 Le Loi, District 1',
         phone: '0900000000',

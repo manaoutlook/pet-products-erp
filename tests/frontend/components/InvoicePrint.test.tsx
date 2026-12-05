@@ -40,7 +40,7 @@ const baseInvoice: InvoicePayload = {
     withVat: false,
     status: 'completed',
     seller: {
-        name: 'Pet Shop Household Business',
+        name: 'Smart Shop Household Business',
         taxId: '0312345678',
         address: '12 Le Loi, District 1',
         phone: null,
@@ -84,8 +84,8 @@ const vatInvoice = () =>
         subtotal: 1_000_000,
         total: 1_100_000,
         buyer: {
-            name: 'Pet Shop A',
-            companyName: 'Pet Shop A Co., Ltd.',
+            name: 'Smart Shop A',
+            companyName: 'Smart Shop A Co., Ltd.',
             taxId: '0319999999',
             address: '99 Le Loi',
             phone: '0900000000',
@@ -119,7 +119,7 @@ describe('buildInvoiceDocumentHtml', () => {
         expect(html).toContain('VAT INVOICE');
         expect(html).toContain('Hóa đơn giá trị gia tăng');
         expect(html).toContain('VAT (10%)');
-        expect(html).toContain('Pet Shop A Co., Ltd.');
+        expect(html).toContain('Smart Shop A Co., Ltd.');
         expect(html).toContain('0281234567');
         expect(html).toContain('0123456789 - Vietcombank');
         expect(html).not.toContain('No VAT invoice issued');

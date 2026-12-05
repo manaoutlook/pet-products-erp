@@ -34,8 +34,8 @@ const invoice: SalesOrderInvoicePayload = {
     seller: { name: 'Conqueror International', taxId: '0312362838', address: '12 Nguyen Hue' },
     sellerMissingFields: [],
     buyer: {
-        name: 'Pet Shop A',
-        companyName: 'Pet Shop A',
+        name: 'Smart Shop A',
+        companyName: 'Smart Shop A',
         taxId: '0319999999',
         address: '99 Le Loi',
         phone: '0900000000',

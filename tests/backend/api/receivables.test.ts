@@ -110,7 +110,7 @@ describe('receivables', () => {
       .values({
         orderNumber: generateSalesOrderNumber(),
         customerName: 'Nguyen Van A',
-        companyName: 'Pet Shop A',
+        companyName: 'Smart Shop A',
         contactPerson: 'Mr A',
         customerTaxId: '0319999999',
         phone: '0900000000',
@@ -458,7 +458,7 @@ describe('receivables', () => {
     expect(row.invoice.source).toBe('SALES_ORDER');
     expect(row.invoice.orderNumber).toBe(order.orderNumber);
     expect(row.invoice.vatCompany?.name).toBe('Conqueror International');
-    expect(row.invoice.buyerName).toBe('Pet Shop A');
+    expect(row.invoice.buyerName).toBe('Smart Shop A');
     expect(row.reference).toBe('VCB-884422');
     expect(row.receivedBy?.username).toBe(data.users.admin.username);
 

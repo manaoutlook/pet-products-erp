@@ -16,7 +16,7 @@ import { handlerFor, invoke, recordRoutes, type RouteRegistration } from '../../
  */
 
 const COMPLETE = {
-    companyName: 'Pet Products Trading Co., Ltd.',
+    companyName: 'Smart Products Trading Co., Ltd.',
     registeredAddress: '12 Le Loi, District 1, HCMC',
     deliveryAddress: '99 Nguyen Trai, District 5, HCMC',
     taxId: '0312345678',

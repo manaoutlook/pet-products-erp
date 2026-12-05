@@ -1,6 +1,6 @@
 # Smart ERP — brand assets
 
-The logo for the pet-products ERP. The **master artwork is
+The logo for Smart ERP. The **master artwork is
 [`source/SmartERP-Logo.png`](source/SmartERP-Logo.png)**, a 2000 × 2000 PNG supplied by the
 customer. Everything else here — the mark, the lockup and every favicon size — is cut from
 that one file by [`src/render_icons.py`](src/render_icons.py). Do not hand-edit or resize the

@@ -20,7 +20,7 @@ import { COMPANY_FIELDS } from '@shared/company';
  */
 
 const company = {
-    companyName: 'Pet Products Trading Co., Ltd.',
+    companyName: 'Smart Products Trading Co., Ltd.',
     registeredAddress: '12 Le Loi, District 1, HCMC',
     deliveryAddress: '99 Nguyen Trai, District 5, HCMC',
     taxId: '0312345678',
@@ -97,7 +97,7 @@ describe('screen company header', () => {
             expect(screen.getByText(`${field.label}:`)).toBeInTheDocument();
         }
 
-        expect(screen.getByText('Pet Products Trading Co., Ltd.')).toBeInTheDocument();
+        expect(screen.getByText('Smart Products Trading Co., Ltd.')).toBeInTheDocument();
         expect(screen.getByText('0312345678')).toBeInTheDocument();
         expect(screen.getByText(/Letterhead complete/i)).toBeInTheDocument();
     });
@@ -140,7 +140,7 @@ describe('document header preview', () => {
     it('shows unsaved values and marks blank lines instead of hiding them', () => {
         render(<CompanyHeaderPreview company={{ ...company, taxId: '' }} />);
 
-        expect(screen.getByText('Pet Products Trading Co., Ltd.')).toBeInTheDocument();
+        expect(screen.getByText('Smart Products Trading Co., Ltd.')).toBeInTheDocument();
         expect(screen.getByText('— not set —')).toBeInTheDocument();
     });
 

@@ -201,7 +201,7 @@ function CompanyProfilePage() {
                       <FormItem>
                         <FormLabel>{labelFor("companyName")}</FormLabel>
                         <FormControl>
-                          <Input placeholder="Pet Products Trading Co., Ltd." {...field} />
+                          <Input placeholder="Smart Products Trading Co., Ltd." {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

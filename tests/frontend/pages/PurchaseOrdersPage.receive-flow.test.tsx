@@ -26,7 +26,7 @@ function makeOrder(overrides: Record<string, unknown> = {}) {
         items: [
             {
                 id: 1,
-                product: { id: 11, name: 'Royal Canin Adult', sku: 'RC-1' },
+                product: { id: 11, name: 'NutriMax Adult', sku: 'RC-1' },
                 quantity: 10,
                 unitPrice: '69800',
                 totalPrice: '698000',
@@ -131,7 +131,7 @@ describe('PurchaseOrdersPage goods receipt entry point', () => {
                 items: [
                     {
                         id: 1,
-                        product: { id: 11, name: 'Royal Canin Adult', sku: 'RC-1' },
+                        product: { id: 11, name: 'NutriMax Adult', sku: 'RC-1' },
                         quantity: 10,
                         unitPrice: '69800',
                         totalPrice: '698000',
@@ -156,7 +156,7 @@ describe('PurchaseOrdersPage goods receipt entry point', () => {
                 items: [
                     {
                         id: 1,
-                        product: { id: 11, name: 'Royal Canin Adult', sku: 'RC-1' },
+                        product: { id: 11, name: 'NutriMax Adult', sku: 'RC-1' },
                         quantity: 10,
                         unitPrice: '69800',
                         totalPrice: '698000',

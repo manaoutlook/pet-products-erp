@@ -132,10 +132,10 @@ describe('registerInvoice', () => {
     it('trims the buyer name and leaves unset relations null', async () => {
         const invoice = await registerInvoice(db, {
             ...(await baseSale('INV-5')),
-            buyerName: '   Pet Shop A   ',
+            buyerName: '   Smart Shop A   ',
         });
 
-        expect(invoice!.buyerName).toBe('Pet Shop A');
+        expect(invoice!.buyerName).toBe('Smart Shop A');
         expect(invoice!.salesOrderId).toBeNull();
         expect(invoice!.vatCompanyId).toBeNull();
         expect(invoice!.storeId).toBeNull();
@@ -273,7 +273,7 @@ describe('refreshInvoiceBalance / ensureSalesOrderInvoiceRegistered', () => {
             .insert(salesOrders)
             .values({
                 orderNumber: 'SO-20261119-0001',
-                customerName: 'Pet Shop A',
+                customerName: 'Smart Shop A',
                 totalAmount: '1000000.00',
                 vatRate: '0.1000',
                 preparedByUserId: userId,
@@ -291,8 +291,8 @@ describe('refreshInvoiceBalance / ensureSalesOrderInvoiceRegistered', () => {
             .insert(salesOrders)
             .values({
                 orderNumber: 'SO-20261119-0002',
-                customerName: 'Pet Shop A',
-                companyName: 'Pet Shop A Co., Ltd.',
+                customerName: 'Smart Shop A',
+                companyName: 'Smart Shop A Co., Ltd.',
                 vatInvoiceNumber: 'CI-20261119-0001',
                 vatInvoiceIssuedAt: new Date('2026-11-19T03:00:00.000Z'),
                 totalAmount: '1000000.00',
@@ -308,7 +308,7 @@ describe('refreshInvoiceBalance / ensureSalesOrderInvoiceRegistered', () => {
         expect(invoice.kind).toBe('VAT');
         expect(invoice.source).toBe('SALES_ORDER');
         // The company block is the snapshot stored on the order, not today's profile.
-        expect(invoice.buyerName).toBe('Pet Shop A Co., Ltd.');
+        expect(invoice.buyerName).toBe('Smart Shop A Co., Ltd.');
         // VAT is added on top of the stored VAT-exclusive total.
         expect(invoice.subtotal).toBe('1000000.00');
         expect(invoice.vatAmount).toBe('100000.00');

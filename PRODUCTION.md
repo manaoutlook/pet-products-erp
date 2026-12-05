@@ -1,7 +1,7 @@
 # Staging instance — SmartERP-prod (now the staging box)
 
 This folder is a **second checkout** of the same repository. It shares git history
-with the development checkout (`../pet-products-erp`) but has its own runtime
+with the development checkout (`../SmartERP-Dev`) but has its own runtime
 state. Code is never written here by hand — `./deploy.sh` is the only thing that
 commits, and the only commit it makes is the automated `chore(release): vX.Y.Z`
 version bump described below, which it pushes to `origin/main`.
@@ -25,7 +25,7 @@ version bump described below, which it pushes to `origin/main`.
 
 | | Development | Staging (this one) | Production |
 | --- | --- | --- | --- |
-| Folder | `../pet-products-erp` | `../SmartERP-prod` | VPS `/opt/SmartERP` |
+| Folder | `../SmartERP-Dev` | `../SmartERP-prod` | VPS `/opt/SmartERP` |
 | URL | http://localhost:5001 | **http://localhost:5002** | **https://erp.smartlife-vn.com** |
 | Database | `smart_erp` | **`smart_erp_prod`** | `smart_erp_prod` on the VPS |
 | `APP_ENV` | `development` | `staging` | `production` |
@@ -40,7 +40,7 @@ than pretending to be production — set it, then restart the instance.
 Local-only state that git does not manage: `.env`, `uploads/`, `dist/`,
 `node_modules/`, `logs/`, `.prod.pid`, and the three `*_prod.sh` scripts.
 
-> **Never run `../pet-products-erp/start_app.sh` or `stop_app.sh` here.** They run
+> **Never run `../SmartERP-Dev/start_app.sh` or `stop_app.sh` here.** They run
 > `pkill -f node`, which would kill this instance (and every other Node process).
 > Use `./start_prod.sh` / `./stop_prod.sh`; they only touch this instance's pid
 > file / port 5002.
@@ -87,7 +87,7 @@ database that is not empty, it fails with duplicate keys.
 ### Step 0 — stop the app
 
 ```bash
-cd /Users/manavazhagan/Documents/VS-Code/1git/PetErp-Git/SmartERP-prod
+cd /Users/manavazhagan/Documents/VS-Code/1git/SmartERP_Git/SmartERP-prod
 ./stop_prod.sh
 ```
 
@@ -149,7 +149,7 @@ psql -h localhost -U postgres -d smart_erp_prod -c 'DELETE FROM user_sessions;'
 ### Step 7 — copy uploaded files (the DB only stores their paths)
 
 ```bash
-ditto ../pet-products-erp/uploads ./uploads
+ditto ../SmartERP-Dev/uploads ./uploads
 ```
 
 ### Step 8 — verify
@@ -210,7 +210,7 @@ Repeat this only while no real document has left the building.
 1. Stop the app and dump first — the dump is the only rollback:
 
    ```bash
-   cd /Users/manavazhagan/Documents/VS-Code/1git/PetErp-Git/SmartERP-prod
+   cd /Users/manavazhagan/Documents/VS-Code/1git/SmartERP_Git/SmartERP-prod
    ./stop_prod.sh
    set -a; source ./.env; set +a
    pg_dump -Fc "$DATABASE_URL" -f "backups/smart_erp_prod_pre_reset_$(date +%Y%m%d_%H%M).dump"

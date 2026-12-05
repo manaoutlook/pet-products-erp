@@ -11,9 +11,9 @@ async function seedSampleData() {
     const categoriesData = [
       { name: "Dog Food", description: "Premium dog food and treats" },
       { name: "Cat Food", description: "High-quality cat food and nutrition" },
-      { name: "Pet Toys", description: "Fun toys for dogs and cats" },
-      { name: "Pet Accessories", description: "Collars, leashes, and accessories" },
-      { name: "Pet Health", description: "Vitamins, supplements, and healthcare products" }
+      { name: "Toys", description: "Fun toys and games for all ages" },
+      { name: "Accessories", description: "Bags, belts, and everyday accessories" },
+      { name: "Health", description: "Vitamins, supplements, and healthcare products" }
     ];
 
     for (const category of categoriesData) {
@@ -24,10 +24,10 @@ async function seedSampleData() {
     // Insert 5 brands
     console.log("🏷️  Inserting brands...");
     const brandsData = [
-      { name: "Royal Canin", description: "Premium pet nutrition brand" },
-      { name: "Purina", description: "Trusted pet food manufacturer" },
+      { name: "NutriMax", description: "Premium nutrition brand" },
+      { name: "PureLife", description: "Trusted food manufacturer" },
       { name: "Hill's Science Diet", description: "Veterinarian recommended nutrition" },
-      { name: "Pedigree", description: "Affordable quality pet food" },
+      { name: "PrimeGrade", description: "Affordable quality staples" },
       { name: "Whiskas", description: "Cat food specialists" }
     ];
 
@@ -40,28 +40,28 @@ async function seedSampleData() {
     console.log("🏢 Inserting suppliers...");
     const suppliersData = [
       {
-        name: "Pet Supplies Plus",
-        contactInfo: "contact@petsuppliesplus.com | (555) 123-4567",
-        address: "123 Pet Street, Animal City, AC 12345"
+        name: "Prime Supplies Ltd",
+        contactInfo: "contact@primesupplies.example | (555) 123-4567",
+        address: "123 Market Street, Metro City, MC 12345"
       },
       {
-        name: "Global Pet Distributors",
-        contactInfo: "sales@globalpetdist.com | (555) 234-5678",
+        name: "Global Distributors Ltd",
+        contactInfo: "sales@globaldist.example | (555) 234-5678",
         address: "456 Supply Ave, Distribution Town, DT 23456"
       },
       {
-        name: "Premium Pet Imports",
-        contactInfo: "import@premiumpet.com | (555) 345-6789",
+        name: "Premium Imports Ltd",
+        contactInfo: "import@premiumimports.example | (555) 345-6789",
         address: "789 Import Blvd, Harbor City, HC 34567"
       },
       {
-        name: "Local Pet Warehouse",
-        contactInfo: "warehouse@localpet.com | (555) 456-7890",
+        name: "Local Warehouse Ltd",
+        contactInfo: "warehouse@localwarehouse.example | (555) 456-7890",
         address: "321 Storage Lane, Warehouse District, WD 45678"
       },
       {
-        name: "Pet Nutrition Corp",
-        contactInfo: "nutrition@petnutrition.com | (555) 567-8901",
+        name: "Nutrition Corp Ltd",
+        contactInfo: "nutrition@nutritioncorp.example | (555) 567-8901",
         address: "654 Nutrition Way, Health City, HC 56789"
       }
     ];

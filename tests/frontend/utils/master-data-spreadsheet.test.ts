@@ -192,14 +192,14 @@ describe('master-data-spreadsheet - export', () => {
         await withDownloadSpy(async (downloads) => {
             await exportMasterData(
                 'brands',
-                [{ id: 1, name: 'Pedigree', description: 'Dog food brand' }],
+                [{ id: 1, name: 'PrimeGrade', description: 'Dog food brand' }],
                 'csv'
             );
 
             const csv = await csvOf(downloads[0]);
             expect(csv.replace(/^\uFEFF/, '').trim().split('\n')).toEqual([
                 'Brand Name,Description,Picture URL',
-                'Pedigree,Dog food brand,',
+                'PrimeGrade,Dog food brand,',
             ]);
         });
     });
@@ -252,7 +252,7 @@ describe('master-data-spreadsheet - export', () => {
             await exportMasterData(
                 'brands',
                 [
-                    { id: 1, name: 'Pedigree', description: 'Dog food', imageUrl: '/uploads/master-data/pedigree.png' },
+                    { id: 1, name: 'PrimeGrade', description: 'Dog food', imageUrl: '/uploads/master-data/pedigree.png' },
                     { id: 2, name: 'Whiskas', description: null, imageUrl: null },
                 ],
                 'csv'
@@ -261,7 +261,7 @@ describe('master-data-spreadsheet - export', () => {
             const csv = await csvOf(downloads[0]);
             expect(csv.replace(/^\uFEFF/, '').trim().split('\n')).toEqual([
                 'Brand Name,Description,Picture URL',
-                'Pedigree,Dog food,/uploads/master-data/pedigree.png',
+                'PrimeGrade,Dog food,/uploads/master-data/pedigree.png',
                 'Whiskas,,',
             ]);
 

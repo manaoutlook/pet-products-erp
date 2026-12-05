@@ -24,7 +24,7 @@ import { makeRes, recordRoutes as harnessRecordRoutes } from '../../helpers/rout
  */
 
 const COMPLETE = {
-    companyName: 'Pet Products Trading Co., Ltd.',
+    companyName: 'Smart Products Trading Co., Ltd.',
     registeredAddress: '12 Le Loi, District 1, HCMC',
     deliveryAddress: '99 Nguyen Trai, District 5, HCMC',
     taxId: '0312345678',
@@ -92,14 +92,14 @@ describe('company letterhead', () => {
 
     it('trims the stored values, so a stray space is not a company name', async () => {
         await saveCompany({
-            companyName: '  Pet Products Trading Co., Ltd.  ',
+            companyName: '  Smart Products Trading Co., Ltd.  ',
             registeredAddress: ' 12 Le Loi, District 1, HCMC ',
             deliveryAddress: '99 Nguyen Trai, District 5, HCMC ',
             taxId: ' 0312345678 ',
         });
 
         const record = await findCompanyRecord();
-        expect(record?.companyName).toBe('Pet Products Trading Co., Ltd.');
+        expect(record?.companyName).toBe('Smart Products Trading Co., Ltd.');
         expect(record?.taxId).toBe('0312345678');
 
         expect(await getCompanyHeader()).toEqual(COMPLETE);

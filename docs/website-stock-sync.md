@@ -36,7 +36,7 @@ For each shop:
    `https://b2b.smartlife-vn.com/wp-admin`.
 2. Go to **WooCommerce → Settings → Advanced → REST API**.
 3. Press **Add key**. Fill in:
-   - **Description** - a label for later, e.g. `Pet ERP stock sync`.
+   - **Description** - a label for later, e.g. `Smart ERP stock sync`.
    - **User** - the admin account whose permissions the key inherits.
    - **Permissions** - **Read/Write**. Read-only fails on the first push; it may still pass
      **Test**, which is a GET.

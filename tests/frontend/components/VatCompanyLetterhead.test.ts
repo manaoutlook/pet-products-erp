@@ -20,7 +20,7 @@ const vatCompany = {
 };
 
 const shopCompany = {
-    companyName: 'Pet Products Trading Co., Ltd.',
+    companyName: 'Smart Products Trading Co., Ltd.',
     registeredAddress: '99 Le Loi, District 1, HCMC',
     deliveryAddress: '99 Le Loi, District 1, HCMC',
     taxId: '0312345678',

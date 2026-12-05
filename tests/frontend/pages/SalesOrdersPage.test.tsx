@@ -30,7 +30,7 @@ function makeOrder(overrides: Record<string, unknown> = {}) {
         id: 1,
         orderNumber: 'SO-20261108-1234',
         customerName: 'Nguyen Van A',
-        companyName: 'Pet Shop A',
+        companyName: 'Smart Shop A',
         contactPerson: 'Mr A',
         phone: '0900000000',
         deliveryAddress: '12 Le Loi, District 1',
@@ -123,7 +123,7 @@ describe('SalesOrdersPage', () => {
         await waitFor(() => expect(screen.getByText('SO-20261108-1234')).toBeInTheDocument());
 
         const row = rowFor('SO-20261108-1234');
-        expect(within(row).getByText('Pet Shop A')).toBeInTheDocument();
+        expect(within(row).getByText('Smart Shop A')).toBeInTheDocument();
         expect(within(row).getByText('Open')).toBeInTheDocument();
         expect(within(row).getByText('10 units')).toBeInTheDocument();
     });

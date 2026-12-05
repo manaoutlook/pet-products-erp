@@ -546,7 +546,7 @@ describe('CategoryPage - Delete Category validation', () => {
 
     it('shows the server message when products are associated to the category', async () => {
         const message =
-            'Cannot delete category "Food" because 2 products are associated to this category ("Pedigree Adult", "Whiskas Tuna"). Please remove the product associations first.';
+            'Cannot delete category "Food" because 2 products are associated to this category ("PrimeGrade Adult", "Whiskas Tuna"). Please remove the product associations first.';
 
         fetchMock = vi.fn((url: string, init?: RequestInit) => {
             if (init?.method === 'DELETE') {
@@ -554,7 +554,7 @@ describe('CategoryPage - Delete Category validation', () => {
                     code: 'CATEGORY_HAS_PRODUCTS',
                     message,
                     productCount: 2,
-                    products: ['Pedigree Adult', 'Whiskas Tuna'],
+                    products: ['PrimeGrade Adult', 'Whiskas Tuna'],
                 });
             }
             return jsonResponse(categories);

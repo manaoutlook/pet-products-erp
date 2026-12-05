@@ -27,7 +27,7 @@ describe('Product Import', () => {
         sku: 'IMP-001',
         category: 'Food',
         supplier: 'Acme Supplies',
-        brand: 'Pedigree',
+        brand: 'PrimeGrade',
         landingPrice: '8',
         b2bPrice: '10',
         b2cPrice: '12.50',

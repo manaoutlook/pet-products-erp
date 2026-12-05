@@ -119,7 +119,7 @@ export const MASTER_DATA: Record<MasterDataKind, MasterDataDefinition> = {
     endpoint: "/api/brands",
     templateFileName: "brand-import-template",
     fields: [
-      { ...NAME_FIELD, label: "Brand Name", aliases: ["brandname", "name", "brand", "title"], sample: "Pedigree" },
+      { ...NAME_FIELD, label: "Brand Name", aliases: ["brandname", "name", "brand", "title"], sample: "PrimeGrade" },
       {
         ...DESCRIPTION_FIELD,
         label: "Description",

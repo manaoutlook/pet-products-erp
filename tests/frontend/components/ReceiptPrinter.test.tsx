@@ -5,7 +5,7 @@ import { BRAND_NAME, BRAND_WEBSITE } from '@/config/branding';
 
 /** The letterhead every output is required to carry (shared/company.ts). */
 const company = {
-    companyName: 'Pet Products Trading Co., Ltd.',
+    companyName: 'Smart Products Trading Co., Ltd.',
     registeredAddress: '12 Le Loi, District 1, HCMC',
     deliveryAddress: '99 Nguyen Trai, District 5, HCMC',
     taxId: '0312345678',
@@ -28,7 +28,7 @@ const receiptData = {
     items: [
         {
             productId: 1,
-            product: { id: 1, name: 'Royal Canin <Adult>', sku: 'RC-1', price: 22000 },
+            product: { id: 1, name: 'NutriMax <Adult>', sku: 'RC-1', price: 22000 },
             quantity: 1,
             unitPrice: 22000,
             totalPrice: 22000,
@@ -81,7 +81,7 @@ describe('ReceiptPrinter preview', () => {
         render(<ReceiptPrinter receiptData={receiptData} company={company} />);
 
         expect(screen.getByText('DC-20261107-0001')).toBeTruthy();
-        expect(screen.getByText('Royal Canin <Adult>')).toBeTruthy();
+        expect(screen.getByText('NutriMax <Adult>')).toBeTruthy();
         expect(screen.getByText(/44\.000\s*₫/)).toBeTruthy();
         expect(screen.getByText(/Qty: 1/)).toBeTruthy();
     });
@@ -151,7 +151,7 @@ describe('ReceiptPrinter print sheet', () => {
 
         // Content is carried over, and user-entered text is escaped.
         expect(html).toContain('DC-20261107-0001');
-        expect(html).toContain('Royal Canin &lt;Adult&gt;');
+        expect(html).toContain('NutriMax &lt;Adult&gt;');
         expect(html).toMatch(/44\.000\s*₫/);
 
         // Footer branding is shared with the preview and the jsPDF export - a receipt that
@@ -164,7 +164,7 @@ describe('ReceiptPrinter print sheet', () => {
         // The company letterhead travels with the sheet: company name, registered address
         // and a labelled tax ID. The delivery address is not part of the heading, and no
         // application title is printed above it.
-        expect(html).toContain('Pet Products Trading Co., Ltd.');
+        expect(html).toContain('Smart Products Trading Co., Ltd.');
         expect(html).toContain('12 Le Loi, District 1, HCMC');
         expect(html).toContain('Tax ID:');
         expect(html).toContain('0312345678');

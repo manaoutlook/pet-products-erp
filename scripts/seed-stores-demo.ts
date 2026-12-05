@@ -29,25 +29,25 @@ async function seedStoresDemo() {
     const storesData = [
       // Retail stores
       {
-        name: "Downtown Pet Store",
+        name: "Downtown Store",
         regionId: regionMap["South Zone"], // South Zone (HCMC area)
         type: "RETAIL",
         location: "123 Main Street, Downtown District",
-        contactInfo: "Phone: (555) 111-2222 | Email: downtown@pets.com"
+        contactInfo: "Phone: (555) 111-2222 | Email: downtown@smarterp.example"
       },
       {
-        name: "Suburban Pet Center",
+        name: "Suburban Center",
         regionId: regionMap["South Zone"], // South Zone (HCMC area)
         type: "RETAIL",
         location: "456 Oak Avenue, Suburban Plaza",
-        contactInfo: "Phone: (555) 333-4444 | Email: suburban@pets.com"
+        contactInfo: "Phone: (555) 333-4444 | Email: suburban@smarterp.example"
       },
       {
-        name: "Mall Pet Boutique",
+        name: "Mall Boutique",
         regionId: regionMap["North Zone"], // North Zone (Hanoi area)
         type: "RETAIL",
         location: "789 Shopping Mall, Level 2",
-        contactInfo: "Phone: (555) 555-6666 | Email: mall@pets.com"
+        contactInfo: "Phone: (555) 555-6666 | Email: mall@smarterp.example"
       },
       // Distribution Centers (Warehouses)
       {
@@ -55,21 +55,21 @@ async function seedStoresDemo() {
         regionId: regionMap["South Zone"], // South Zone
         type: "WAREHOUSE",
         location: "Industrial Zone, Ho Chi Minh City",
-        contactInfo: "Phone: (555) 777-8888 | Email: hcmc.dc@pets.com"
+        contactInfo: "Phone: (555) 777-8888 | Email: hcmc.dc@smarterp.example"
       },
       {
         name: "Hanoi Distribution Center",
         regionId: regionMap["North Zone"], // North Zone
         type: "WAREHOUSE",
         location: "Logistics Park, Hanoi",
-        contactInfo: "Phone: (555) 999-0000 | Email: hanoi.dc@pets.com"
+        contactInfo: "Phone: (555) 999-0000 | Email: hanoi.dc@smarterp.example"
       },
       {
         name: "Hoi An Distribution Center",
         regionId: regionMap["East Zone"], // East Zone (Central Vietnam)
         type: "WAREHOUSE",
         location: "Port Area, Hoi An",
-        contactInfo: "Phone: (555) 222-3333 | Email: hoian.dc@pets.com"
+        contactInfo: "Phone: (555) 222-3333 | Email: hoian.dc@smarterp.example"
       }
     ];
 

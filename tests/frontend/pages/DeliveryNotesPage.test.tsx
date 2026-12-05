@@ -30,7 +30,7 @@ function makeNote(overrides: Record<string, unknown> = {}) {
         deliveryNoteNumber: 'DN-20261108-1234',
         deliveryDate: '2026-11-08T00:00:00.000Z',
         customerName: 'Nguyen Van A',
-        companyName: 'Pet Shop A',
+        companyName: 'Smart Shop A',
         contactPerson: 'Mr A',
         phone: '0900000000',
         deliveryAddress: '12 Le Loi, District 1',

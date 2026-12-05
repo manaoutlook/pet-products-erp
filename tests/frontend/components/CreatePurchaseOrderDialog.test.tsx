@@ -64,7 +64,7 @@ if (typeof Element !== 'undefined') {
 const products = [
     { id: 1, name: 'SmartLife DreamSpark Pen', sku: 'SL-DS-001', price: '12000' },
     { id: 2, name: 'SmartLife PandaPop Gel Pen', sku: 'SL-PP-002', price: '15000' },
-    { id: 3, name: 'Royal Canin Adult 2kg', sku: 'RC-AD-2', price: '250000' },
+    { id: 3, name: 'NutriMax Adult 2kg', sku: 'RC-AD-2', price: '250000' },
 ];
 
 const DESCRIPTION_PLACEHOLDER = 'Item description (as the supplier lists it)';
@@ -205,11 +205,11 @@ describe('CreatePurchaseOrderDialog lines', () => {
         await screen.findByText(products[0].name);
 
         await user.type(search, 'RC-AD-2');
-        await user.click(await screen.findByText('Royal Canin Adult 2kg'));
+        await user.click(await screen.findByText('NutriMax Adult 2kg'));
 
-        expect(trigger).toHaveTextContent('Royal Canin Adult 2kg');
+        expect(trigger).toHaveTextContent('NutriMax Adult 2kg');
         expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue(
-            'Royal Canin Adult 2kg'
+            'NutriMax Adult 2kg'
         );
         expect(screen.getByPlaceholderText('Unit Price (VND)')).toHaveValue(250000);
 
@@ -218,7 +218,7 @@ describe('CreatePurchaseOrderDialog lines', () => {
 
         await waitFor(() => expect(submittedBody()).toBeTruthy());
         expect(submittedBody().items).toEqual([
-            { description: 'Royal Canin Adult 2kg', productId: 3, quantity: 2, unitPrice: 250000 },
+            { description: 'NutriMax Adult 2kg', productId: 3, quantity: 2, unitPrice: 250000 },
         ]);
     });
 
@@ -300,7 +300,7 @@ describe('CreatePurchaseOrderDialog back-dated orders', () => {
 
         await user.type(
             screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER),
-            'Royal Canin Adult 2kg'
+            'NutriMax Adult 2kg'
         );
         await user.type(screen.getByPlaceholderText('Quantity'), '3');
         await user.type(screen.getByPlaceholderText('Unit Price (VND)'), '250000');

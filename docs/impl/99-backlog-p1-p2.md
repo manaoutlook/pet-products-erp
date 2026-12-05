@@ -55,8 +55,8 @@ action.
 **Fix:** a “low stock” list that drafts a purchase order per supplier in one click, reusing
 `createPurchaseOrderSchema`.
 
-### 7. Pet-profile data is collected but unused
-**Status: resolved — the pet-shaped fields were removed.** A customer profile describes the
+### 7. Profile data was collected but never used
+**Status: resolved — the animal-specific fields were removed.** A customer profile describes the
 account, so `pet_type` / `pet_birthday` became `customer_type` (`B2B` / `B2C`) and
 `land_line_number`, and `phone_number` became `mobile_number` (see
 `migrations/0016_customer_profiles_customer_type.sql`). Segmenting the customer base by account

@@ -21,7 +21,7 @@ async function seedInventory() {
     const inventoryData = [
       // Distribution Center Inventory (DC) - Central warehouse stock
       {
-        productId: 2, // Royal Canin Medium Adult
+        productId: 2, // NutriMax Medium Adult
         storeId: null, // DC inventory
         quantity: 150,
         location: "Warehouse Aisle A, Shelf 1-3", // DC warehouse location
@@ -31,7 +31,7 @@ async function seedInventory() {
         expiryDate: "2026-10-15"
       },
       {
-        productId: 3, // Royal Canin Labrador Retriever
+        productId: 3, // NutriMax Labrador Retriever
         storeId: null,
         quantity: 120,
         location: "Warehouse Aisle B, Shelf 2-4",
@@ -41,7 +41,7 @@ async function seedInventory() {
         expiryDate: "2026-10-20"
       },
       {
-        productId: 4, // Royal Canin German Shepherd
+        productId: 4, // NutriMax German Shepherd
         storeId: null,
         quantity: 100,
         location: "Warehouse Aisle C, Rack 1",
@@ -51,7 +51,7 @@ async function seedInventory() {
         expiryDate: "2026-10-25"
       },
       {
-        productId: 5, // Royal Canin Bulldog
+        productId: 5, // NutriMax Bulldog
         storeId: null,
         quantity: 130,
         location: "Warehouse Aisle C, Rack 2",
@@ -61,7 +61,7 @@ async function seedInventory() {
         expiryDate: "2026-11-01"
       },
       {
-        productId: 6, // Purina Pro Plan Adult Chicken
+        productId: 6, // PureLife Pro Plan Adult Chicken
         storeId: null,
         quantity: 200,
         location: "Warehouse Section D, Pallet 5",
@@ -71,7 +71,7 @@ async function seedInventory() {
         expiryDate: "2026-11-05"
       },
       {
-        productId: 7, // Purina Pro Plan Puppy
+        productId: 7, // PureLife Pro Plan Puppy
         storeId: null,
         quantity: 180,
         location: "Warehouse Section D, Pallet 6",
@@ -81,7 +81,7 @@ async function seedInventory() {
         expiryDate: "2026-11-10"
       },
       {
-        productId: 8, // Purina One SmartBlend
+        productId: 8, // PureLife One SmartBlend
         storeId: null,
         quantity: 250,
         location: "Warehouse Zone E, Bin 12",
@@ -121,10 +121,10 @@ async function seedInventory() {
         expiryDate: "2026-12-01"
       },
 
-      // Store Inventory - Downtown Pet Store (Store ID: 1)
+      // Store Inventory - Downtown Store (Store ID: 1)
       {
-        productId: 2, // Royal Canin Medium Adult
-        storeId: 1, // Downtown Pet Store
+        productId: 2, // NutriMax Medium Adult
+        storeId: 1, // Downtown Store
         quantity: 25,
         location: "Back Room Shelf A, Row 2", // Store storage location
         inventoryType: 'STORE',
@@ -133,7 +133,7 @@ async function seedInventory() {
         expiryDate: "2026-11-15"
       },
       {
-        productId: 6, // Purina Pro Plan Adult Chicken
+        productId: 6, // PureLife Pro Plan Adult Chicken
         storeId: 1,
         quantity: 30,
         location: "Back Room Shelf B, Row 1",
@@ -180,10 +180,10 @@ async function seedInventory() {
         purchaseDate: "2024-12-10"
       },
 
-      // Store Inventory - Suburban Pet Center (Store ID: 2)
+      // Store Inventory - Suburban Center (Store ID: 2)
       {
-        productId: 3, // Royal Canin Labrador Retriever
-        storeId: 2, // Suburban Pet Center
+        productId: 3, // NutriMax Labrador Retriever
+        storeId: 2, // Suburban Center
         quantity: 20,
         location: "Storage Room Aisle 1, Bay 2",
         inventoryType: 'STORE',
@@ -192,7 +192,7 @@ async function seedInventory() {
         expiryDate: "2026-11-18"
       },
       {
-        productId: 7, // Purina Pro Plan Puppy
+        productId: 7, // PureLife Pro Plan Puppy
         storeId: 2,
         quantity: 28,
         location: "Storage Room Aisle 1, Bay 3",
@@ -239,10 +239,10 @@ async function seedInventory() {
         purchaseDate: "2024-12-12"
       },
 
-      // Store Inventory - Mall Pet Boutique (Store ID: 3)
+      // Store Inventory - Mall Boutique (Store ID: 3)
       {
-        productId: 4, // Royal Canin German Shepherd
-        storeId: 3, // Mall Pet Boutique
+        productId: 4, // NutriMax German Shepherd
+        storeId: 3, // Mall Boutique
         quantity: 15,
         location: "Premium Storage Room, Shelf 3",
         inventoryType: 'STORE',
@@ -251,7 +251,7 @@ async function seedInventory() {
         expiryDate: "2026-11-21"
       },
       {
-        productId: 8, // Purina One SmartBlend
+        productId: 8, // PureLife One SmartBlend
         storeId: 3,
         quantity: 35,
         location: "Premium Storage Room, Shelf 4",
@@ -300,7 +300,7 @@ async function seedInventory() {
         purchaseDate: "2024-12-08"
       },
       {
-        productId: 20, // Pedigree Dental Chews
+        productId: 20, // PrimeGrade Dental Chews
         storeId: 3,
         quantity: 22,
         location: "Health Product Storage, Shelf C",
@@ -342,9 +342,9 @@ async function seedInventory() {
     const store1Items = createdInventory.filter(item => item.storeId === 1).length;
     const store2Items = createdInventory.filter(item => item.storeId === 2).length;
     const store3Items = createdInventory.filter(item => item.storeId === 3).length;
-    console.log(`  • Downtown Pet Store: ${store1Items} items`);
-    console.log(`  • Suburban Pet Center: ${store2Items} items`);
-    console.log(`  • Mall Pet Boutique: ${store3Items} items`);
+    console.log(`  • Downtown Store: ${store1Items} items`);
+    console.log(`  • Suburban Center: ${store2Items} items`);
+    console.log(`  • Mall Boutique: ${store3Items} items`);
 
   } catch (error) {
     console.error("❌ Error creating inventory:", error);

@@ -50,7 +50,7 @@ const receiptData = {
     items: [
         {
             productId: 1,
-            product: { id: 1, name: 'Royal Canin Adult 4kg', sku: 'RC-4', price: 22000 },
+            product: { id: 1, name: 'NutriMax Adult 4kg', sku: 'RC-4', price: 22000 },
             quantity: 2,
             unitPrice: 22000,
             totalPrice: 44000,

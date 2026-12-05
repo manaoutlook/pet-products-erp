@@ -123,7 +123,7 @@ describe('readVersionFromPackageJson', () => {
             expect(readVersionFromPackageJson(broken)).toBe(UNKNOWN_VERSION);
 
             const noVersion = path.join(dir, 'no-version.json');
-            writeFileSync(noVersion, JSON.stringify({ name: 'rest-express' }), 'utf8');
+            writeFileSync(noVersion, JSON.stringify({ name: 'smarterp' }), 'utf8');
             expect(readVersionFromPackageJson(noVersion)).toBe(UNKNOWN_VERSION);
         } finally {
             rmSync(dir, { recursive: true, force: true });

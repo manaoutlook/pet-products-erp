@@ -71,7 +71,7 @@ describe('sales order "Deliver from" is admin-only', () => {
 
     const orderBody = (storeId?: number | null) => ({
         customerName: 'Nguyen Van A',
-        companyName: 'Pet Shop A',
+        companyName: 'Smart Shop A',
         items: [{ productId: testData.products.product.id, quantity: 1 }],
         ...(storeId === undefined ? {} : { storeId }),
     });

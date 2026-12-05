@@ -65,7 +65,7 @@ describe('Sales Order VAT invoice', () => {
             .values({
                 orderNumber: generateSalesOrderNumber(),
                 customerName: 'Nguyen Van A',
-                companyName: 'Pet Shop A',
+                companyName: 'Smart Shop A',
                 contactPerson: 'Mr A',
                 customerTaxId: '0319999999',
                 phone: '0900000000',

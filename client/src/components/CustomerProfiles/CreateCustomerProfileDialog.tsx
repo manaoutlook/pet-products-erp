@@ -209,7 +209,7 @@ export function CreateCustomerProfileDialog() {
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="Acme Pet Supplies Co."
+                          placeholder="Acme Supplies Co."
                           autoComplete="organization"
                         />
                       </FormControl>

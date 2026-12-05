@@ -236,7 +236,7 @@ async function resolveProductSku(executor: DbClient, preferred?: string): Promis
  * resolved here, at the moment stock first exists:
  *  1. the line is already linked -> use it (a reorder, or a later shipment of a created product);
  *  2. this supplier already sells an item with the same description -> reuse it, so reordering
- *     "Royal Canin Adult 2kg" every month does not mint a new product each time;
+ *     "NutriMax Adult 2kg" every month does not mint a new product each time;
  *  3. otherwise create the product, priced at what this shipment actually paid per unit.
  * The caller writes the id back onto the order line so later shipments skip straight to step 1.
  */

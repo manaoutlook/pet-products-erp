@@ -77,10 +77,10 @@ const unpricedProducts = [
 const customers = [
     {
         id: 9,
-        companyName: 'Pet Shop A',
+        companyName: 'Smart Shop A',
         contactPerson: 'Ms Lan',
         mobileNumber: '0900000000',
-        email: 'lan@petshopa.example',
+        email: 'lan@smartshopa.example',
         address: '99 Le Loi',
         taxId: '0319999999',
         customerType: 'B2B',
@@ -229,12 +229,12 @@ describe('SalesOrderFormDialog', () => {
             expect(fetchMock).toHaveBeenCalledWith('/api/customer-profiles', expect.anything()),
         );
 
-        await pick(user, /customer profile/i, 'Pet Shop A — Ms Lan');
+        await pick(user, /customer profile/i, 'Smart Shop A — Ms Lan');
         // The buyer tax box is part of the VAT invoice block.
         await user.click(screen.getByRole('button', { name: /with vat/i }));
 
-        expect(screen.getByLabelText(/customer name/i)).toHaveValue('Pet Shop A');
-        expect(screen.getByLabelText(/^company name$/i)).toHaveValue('Pet Shop A');
+        expect(screen.getByLabelText(/customer name/i)).toHaveValue('Smart Shop A');
+        expect(screen.getByLabelText(/^company name$/i)).toHaveValue('Smart Shop A');
         expect(screen.getByLabelText(/contact person/i)).toHaveValue('Ms Lan');
         expect(screen.getByLabelText(/^phone$/i)).toHaveValue('0900000000');
         // The tax code is customer master data, so picking a profile fills it in - read-only.
@@ -282,7 +282,7 @@ describe('SalesOrderFormDialog', () => {
         renderDialog();
         await waitFor(() => expect(screen.getAllByRole('combobox').length).toBeGreaterThan(1));
 
-        await pick(user, /customer profile/i, 'Pet Shop A — Ms Lan');
+        await pick(user, /customer profile/i, 'Smart Shop A — Ms Lan');
         await pick(user, /product 1/i, 'Dog Food');
         await user.type(screen.getByPlaceholderText('Qty'), '1');
         await user.click(screen.getByRole('button', { name: /with vat/i }));
@@ -321,7 +321,7 @@ describe('SalesOrderFormDialog', () => {
                 id: 7,
                 orderNumber: 'SO-20261115-0001',
                 customerProfileId: 9,
-                customerName: 'Pet Shop A',
+                customerName: 'Smart Shop A',
                 customerTaxId: '0311111111',
                 vatCompanyId: 3,
                 items: [{ productId: 1, quantity: 1, unitPrice: '100000' }],
@@ -390,7 +390,7 @@ describe('SalesOrderFormDialog', () => {
         const user = userEvent.setup();
         renderDialog();
 
-        await user.type(screen.getByLabelText(/customer name/i), 'Pet Shop A');
+        await user.type(screen.getByLabelText(/customer name/i), 'Smart Shop A');
         await pick(user, /deliver from/i, 'Test Store 1');
         await pick(user, /product 1/i, 'Dog Food');
         await user.type(screen.getByPlaceholderText('Qty'), '2');
@@ -418,7 +418,7 @@ describe('SalesOrderFormDialog', () => {
             order: {
                 id: 7,
                 orderNumber: 'SO-20261115-0001',
-                customerName: 'Pet Shop A',
+                customerName: 'Smart Shop A',
                 storeId: 5,
                 items: [{ productId: 1, quantity: 2, unitPrice: '100000' }],
             },
@@ -470,7 +470,7 @@ describe('SalesOrderFormDialog', () => {
         // The full store list is an admin read; a shop user never asks for it.
         expect(stubFetch).not.toHaveBeenCalledWith('/api/stores', expect.anything());
 
-        await user.type(screen.getByLabelText(/customer name/i), 'Pet Shop A');
+        await user.type(screen.getByLabelText(/customer name/i), 'Smart Shop A');
         await pick(user, /product 1/i, 'Dog Food');
         await user.type(screen.getByPlaceholderText('Qty'), '1');
 
@@ -513,7 +513,7 @@ describe('SalesOrderFormDialog', () => {
         const deliverFrom = await screen.findByLabelText(/deliver from/i);
         await waitFor(() => expect(deliverFrom).toHaveValue('Distribution Centre'));
 
-        await user.type(screen.getByLabelText(/customer name/i), 'Pet Shop A');
+        await user.type(screen.getByLabelText(/customer name/i), 'Smart Shop A');
         await pick(user, /product 1/i, 'Dog Food');
         await user.type(screen.getByPlaceholderText('Qty'), '1');
 
@@ -579,7 +579,7 @@ describe('SalesOrderFormDialog', () => {
         renderDialog();
         await waitFor(() => expect(screen.getAllByRole('combobox').length).toBeGreaterThan(1));
 
-        await user.type(screen.getByLabelText(/customer name/i), 'Pet Shop A');
+        await user.type(screen.getByLabelText(/customer name/i), 'Smart Shop A');
         await pick(user, /product 1/i, 'Dog Food');
         await user.type(screen.getByPlaceholderText('Qty'), '3');
         await user.click(screen.getByRole('button', { name: /with vat/i }));
@@ -640,7 +640,7 @@ describe('SalesOrderFormDialog', () => {
         renderDialog();
         await waitFor(() => expect(screen.getAllByRole('combobox').length).toBeGreaterThan(1));
 
-        await pick(user, /customer profile/i, 'Pet Shop A — Ms Lan');
+        await pick(user, /customer profile/i, 'Smart Shop A — Ms Lan');
         await pick(user, /product 1/i, 'Dog Food');
         await user.type(screen.getByPlaceholderText('Qty'), '1');
         await user.click(screen.getByRole('button', { name: /with vat/i }));
@@ -685,7 +685,7 @@ describe('SalesOrderFormDialog', () => {
         renderDialog();
         await waitFor(() => expect(screen.getAllByRole('combobox').length).toBeGreaterThan(1));
 
-        await user.type(screen.getByLabelText(/customer name/i), 'Pet Shop A');
+        await user.type(screen.getByLabelText(/customer name/i), 'Smart Shop A');
         await pick(user, /product 1/i, 'Dog Food');
         await user.type(screen.getByPlaceholderText('Qty'), '1');
         submitForm();
@@ -713,14 +713,14 @@ describe('SalesOrderFormDialog', () => {
             order: {
                 id: 7,
                 orderNumber: 'SO-20261115-0001',
-                customerName: 'Pet Shop A',
+                customerName: 'Smart Shop A',
                 orderDate: '2026-11-15T05:00:00.000Z',
                 items: [{ productId: 1, quantity: 2, unitPrice: '100000' }],
             },
         });
 
         expect(await screen.findByText('Edit Sales Order SO-20261115-0001')).toBeInTheDocument();
-        expect(screen.getByLabelText(/customer name/i)).toHaveValue('Pet Shop A');
+        expect(screen.getByLabelText(/customer name/i)).toHaveValue('Smart Shop A');
         expect(screen.getByPlaceholderText('Qty')).toHaveValue(2);
 
         await user.click(screen.getByRole('button', { name: /save changes/i }));
@@ -753,7 +753,7 @@ describe('SalesOrderFormDialog', () => {
         renderDialog();
         await waitFor(() => expect(screen.getAllByRole('combobox').length).toBeGreaterThan(1));
 
-        await user.type(screen.getByLabelText(/customer name/i), 'Pet Shop A');
+        await user.type(screen.getByLabelText(/customer name/i), 'Smart Shop A');
         await pick(user, /product 1/i, 'Unpriced Feed');
         await user.type(screen.getByPlaceholderText('Qty'), '2');
 
@@ -799,7 +799,7 @@ describe('SalesOrderFormDialog', () => {
             order: {
                 id: 7,
                 orderNumber: 'SO-20261115-0001',
-                customerName: 'Pet Shop A',
+                customerName: 'Smart Shop A',
                 orderDate: '2026-11-15T05:00:00.000Z',
                 items: [{ productId: 3, quantity: 2, unitPrice: '100000' }],
             },
@@ -827,7 +827,7 @@ describe('SalesOrderFormDialog', () => {
             order: {
                 id: 7,
                 orderNumber: 'SO-20261115-0001',
-                customerName: 'Pet Shop A',
+                customerName: 'Smart Shop A',
                 items: [{ productId: 1, quantity: 2, unitPrice: '100000' }],
             },
             disabledReason: 'Four units have already shipped, so the lines cannot change.',

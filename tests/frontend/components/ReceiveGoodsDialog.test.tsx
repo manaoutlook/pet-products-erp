@@ -20,7 +20,7 @@ vi.mock('@/hooks/use-toast', () => ({
 const items: ReceivableItem[] = [
     {
         id: 1,
-        product: { id: 11, name: 'Royal Canin Adult', sku: 'RC-1' },
+        product: { id: 11, name: 'NutriMax Adult', sku: 'RC-1' },
         quantity: 10,
         unitPrice: '100000',
         deliveredQuantity: 6,

@@ -21,7 +21,7 @@ import {
  * right value, and the page must end where the text ends.
  */
 const company = {
-  companyName: 'HỘ KINH DOANH TIỆN ÍCH GIA ĐÌNH PET SHOP',
+  companyName: 'HỘ KINH DOANH TIỆN ÍCH GIA ĐÌNH SMART SHOP',
   registeredAddress: '1D TMT17 KP3, Phường Trung Mỹ Tây, Thành phố Hồ Chí Minh, Việt Nam',
   deliveryAddress: '99 Nguyen Trai, District 5, HCMC',
   taxId: '0861830029',
@@ -34,7 +34,7 @@ const baseData: ReceiptPdfData = {
   storeName: 'Smart ERP',
   items: [
     {
-      product: { name: 'Royal Canin Adult 4kg' },
+      product: { name: 'NutriMax Adult 4kg' },
       quantity: 2,
       unitPrice: 22000,
       totalPrice: 44000,
@@ -173,7 +173,7 @@ describe('receipt PDF layout', () => {
       ...baseData,
       items: [
         {
-          product: { name: 'Thức ăn hạt Royal Canin Mini Adult cho chó nhỏ 8kg' },
+          product: { name: 'Thức ăn hạt NutriMax Mini Adult cho chó nhỏ 8kg' },
           quantity: 1,
           unitPrice: 22000,
           totalPrice: 22000,
@@ -183,7 +183,7 @@ describe('receipt PDF layout', () => {
 
     const printed = result.texts.map((text) => text.text).join(' ');
     expect(printed).not.toContain('...');
-    expect(printed).toContain('Royal Canin');
+    expect(printed).toContain('NutriMax');
     expect(printed).toContain('8kg');
     // The letterhead keeps its Vietnamese diacritics all the way into the layout.
     expect(printed).toContain('Phường');

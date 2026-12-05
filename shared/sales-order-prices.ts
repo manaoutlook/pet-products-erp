@@ -93,7 +93,7 @@ export function findMissingSalesOrderPrices(
  * One sentence naming every offending product and the fields it is missing, e.g.
  *
  *   "Cannot save the sales order: 2 products are missing prices in the Product module -
- *    PM-MFP-26A001 (Pet Milk): Landing Price, B2C Price; PC-BNHT-26A001 (Bone Treat): B2B Price."
+ *    PM-MFP-26A001 (Milk): Landing Price, B2C Price; PC-BNHT-26A001 (Treat): B2B Price."
  */
 export function describeMissingSalesOrderPrices(missing: MissingSalesOrderPrices[]): string {
   const products = missing

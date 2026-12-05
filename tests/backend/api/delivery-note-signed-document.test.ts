@@ -125,7 +125,7 @@ describe('filing the signed document against a delivery note', () => {
             .values({
                 orderNumber: generateSalesOrderNumber(),
                 customerName: 'Nguyen Van A',
-                companyName: 'Pet Shop A',
+                companyName: 'Smart Shop A',
                 contactPerson: 'Mr A',
                 phone: '0900000000',
                 deliveryAddress: '12 Le Loi, District 1',

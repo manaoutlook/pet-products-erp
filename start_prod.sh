@@ -1,6 +1,6 @@
 #!/bin/bash
 # Start ONLY the production instance.
-# Unlike ../../pet-products-erp/start_app.sh this never runs `pkill node`, so the
+# Unlike ../../SmartERP-Dev/start_app.sh this never runs `pkill node`, so the
 # development server on port 5001 keeps running untouched.
 set -e
 cd "$(dirname "$0")"

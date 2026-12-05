@@ -19,7 +19,7 @@ async function seedPurchaseOrders() {
       // Recent pending orders
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 1, // Pet Supplies Plus
+        supplierId: 1, // Prime Supplies Ltd
         orderDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
         deliveryDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
         status: 'pending',
@@ -28,7 +28,7 @@ async function seedPurchaseOrders() {
       },
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 2, // Global Pet Distributors
+        supplierId: 2, // Global Distributors Ltd
         orderDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
         deliveryDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days from now
         status: 'pending',
@@ -37,7 +37,7 @@ async function seedPurchaseOrders() {
       },
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 3, // Premium Pet Imports
+        supplierId: 3, // Premium Imports Ltd
         orderDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
         deliveryDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), // 10 days from now
         status: 'approved',
@@ -48,7 +48,7 @@ async function seedPurchaseOrders() {
       // Completed orders from last month
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 4, // Local Pet Warehouse
+        supplierId: 4, // Local Warehouse Ltd
         orderDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // 30 days ago
         deliveryDate: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000), // 25 days ago
         status: 'delivered',
@@ -57,7 +57,7 @@ async function seedPurchaseOrders() {
       },
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 5, // Pet Nutrition Corp
+        supplierId: 5, // Nutrition Corp Ltd
         orderDate: new Date(Date.now() - 28 * 24 * 60 * 60 * 1000), // 28 days ago
         deliveryDate: new Date(Date.now() - 23 * 24 * 60 * 60 * 1000), // 23 days ago
         status: 'delivered',
@@ -66,7 +66,7 @@ async function seedPurchaseOrders() {
       },
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 1, // Pet Supplies Plus
+        supplierId: 1, // Prime Supplies Ltd
         orderDate: new Date(Date.now() - 35 * 24 * 60 * 60 * 1000), // 35 days ago
         deliveryDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // 30 days ago
         status: 'delivered',
@@ -77,7 +77,7 @@ async function seedPurchaseOrders() {
       // Order in progress
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 2, // Global Pet Distributors
+        supplierId: 2, // Global Distributors Ltd
         orderDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), // 5 days ago
         deliveryDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), // 2 days from now
         status: 'shipped',
@@ -88,7 +88,7 @@ async function seedPurchaseOrders() {
       // Cancelled order
       {
         orderNumber: generateOrderNumber(),
-        supplierId: 3, // Premium Pet Imports
+        supplierId: 3, // Premium Imports Ltd
         orderDate: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000), // 15 days ago
         deliveryDate: null,
         status: 'cancelled',
@@ -109,42 +109,42 @@ async function seedPurchaseOrders() {
     console.log("\n📦 Creating purchase order items...");
 
     const orderItemsData = [
-      // Order 1 - Pending (Pet Supplies Plus)
+      // Order 1 - Pending (Prime Supplies Ltd)
       { purchaseOrderId: createdOrders[0].id, productId: 2, quantity: 10, unitPrice: "1250000.00", totalPrice: "12500000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[0].id, productId: 3, quantity: 15, unitPrice: "1350000.00", totalPrice: "20250000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[0].id, productId: 14, quantity: 20, unitPrice: "150000.00", totalPrice: "3000000.00", deliveredQuantity: 0 },
 
-      // Order 2 - Pending (Global Pet Distributors)
+      // Order 2 - Pending (Global Distributors Ltd)
       { purchaseOrderId: createdOrders[1].id, productId: 4, quantity: 12, unitPrice: "1450000.00", totalPrice: "17400000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[1].id, productId: 5, quantity: 8, unitPrice: "1300000.00", totalPrice: "10400000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[1].id, productId: 19, quantity: 25, unitPrice: "350000.00", totalPrice: "8750000.00", deliveredQuantity: 0 },
 
-      // Order 3 - Approved (Premium Pet Imports)
+      // Order 3 - Approved (Premium Imports Ltd)
       { purchaseOrderId: createdOrders[2].id, productId: 6, quantity: 18, unitPrice: "950000.00", totalPrice: "17100000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[2].id, productId: 7, quantity: 14, unitPrice: "1050000.00", totalPrice: "14700000.00", deliveredQuantity: 0 },
 
-      // Order 4 - Delivered (Local Pet Warehouse)
+      // Order 4 - Delivered (Local Warehouse Ltd)
       { purchaseOrderId: createdOrders[3].id, productId: 14, quantity: 30, unitPrice: "150000.00", totalPrice: "4500000.00", deliveredQuantity: 30 },
       { purchaseOrderId: createdOrders[3].id, productId: 15, quantity: 20, unitPrice: "250000.00", totalPrice: "5000000.00", deliveredQuantity: 20 },
       { purchaseOrderId: createdOrders[3].id, productId: 16, quantity: 25, unitPrice: "120000.00", totalPrice: "3000000.00", deliveredQuantity: 25 },
       { purchaseOrderId: createdOrders[3].id, productId: 17, quantity: 40, unitPrice: "180000.00", totalPrice: "7200000.00", deliveredQuantity: 40 },
 
-      // Order 5 - Delivered (Pet Nutrition Corp)
+      // Order 5 - Delivered (Nutrition Corp Ltd)
       { purchaseOrderId: createdOrders[4].id, productId: 9, quantity: 50, unitPrice: "650000.00", totalPrice: "32500000.00", deliveredQuantity: 50 },
       { purchaseOrderId: createdOrders[4].id, productId: 10, quantity: 35, unitPrice: "700000.00", totalPrice: "24500000.00", deliveredQuantity: 35 },
       { purchaseOrderId: createdOrders[4].id, productId: 11, quantity: 28, unitPrice: "680000.00", totalPrice: "19040000.00", deliveredQuantity: 28 },
 
-      // Order 6 - Delivered (Pet Supplies Plus)
+      // Order 6 - Delivered (Prime Supplies Ltd)
       { purchaseOrderId: createdOrders[5].id, productId: 2, quantity: 20, unitPrice: "1250000.00", totalPrice: "25000000.00", deliveredQuantity: 20 },
       { purchaseOrderId: createdOrders[5].id, productId: 3, quantity: 16, unitPrice: "1350000.00", totalPrice: "21600000.00", deliveredQuantity: 16 },
       { purchaseOrderId: createdOrders[5].id, productId: 18, quantity: 15, unitPrice: "200000.00", totalPrice: "3000000.00", deliveredQuantity: 15 },
 
-      // Order 7 - Shipped (Global Pet Distributors)
+      // Order 7 - Shipped (Global Distributors Ltd)
       { purchaseOrderId: createdOrders[6].id, productId: 4, quantity: 14, unitPrice: "1450000.00", totalPrice: "20300000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[6].id, productId: 5, quantity: 10, unitPrice: "1300000.00", totalPrice: "13000000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[6].id, productId: 19, quantity: 18, unitPrice: "350000.00", totalPrice: "6300000.00", deliveredQuantity: 0 },
 
-      // Order 8 - Cancelled (Premium Pet Imports)
+      // Order 8 - Cancelled (Premium Imports Ltd)
       { purchaseOrderId: createdOrders[7].id, productId: 12, quantity: 8, unitPrice: "1200000.00", totalPrice: "9600000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[7].id, productId: 13, quantity: 6, unitPrice: "1250000.00", totalPrice: "7500000.00", deliveredQuantity: 0 },
       { purchaseOrderId: createdOrders[7].id, productId: 20, quantity: 12, unitPrice: "450000.00", totalPrice: "5400000.00", deliveredQuantity: 0 }
@@ -321,11 +321,11 @@ async function seedPurchaseOrders() {
     }, {} as Record<number, number>);
 
     const supplierNames = {
-      1: "Pet Supplies Plus",
-      2: "Global Pet Distributors",
-      3: "Premium Pet Imports",
-      4: "Local Pet Warehouse",
-      5: "Pet Nutrition Corp"
+      1: "Prime Supplies Ltd",
+      2: "Global Distributors Ltd",
+      3: "Premium Imports Ltd",
+      4: "Local Warehouse Ltd",
+      5: "Nutrition Corp Ltd"
     };
 
     Object.entries(supplierCounts).forEach(([supplierId, count]) => {

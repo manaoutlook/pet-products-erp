@@ -184,7 +184,7 @@ describe('VAT margin settings and documents', () => {
       .values({
         orderNumber: generateSalesOrderNumber(),
         customerName: 'Nguyen Van A',
-        companyName: 'Pet Shop A',
+        companyName: 'Smart Shop A',
         orderDate: new Date(),
         totalAmount: '0.00',
         status: 'open',
@@ -312,7 +312,7 @@ describe('VAT margin settings and documents', () => {
         deliveryNoteNumber: generateDeliveryNoteNumber(),
         salesOrderId: order.id,
         customerName: 'Nguyen Van A',
-        companyName: 'Pet Shop A',
+        companyName: 'Smart Shop A',
         deliveredByUserId: testData.users.admin.id,
       })
       .returning();

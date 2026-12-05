@@ -54,7 +54,7 @@ vi.mock('@/components/PurchaseOrders/ReceiveGoodsDialog', () => ({
 }));
 
 const completeCompany = {
-    companyName: 'Pet Products Trading Co., Ltd.',
+    companyName: 'Smart Products Trading Co., Ltd.',
     registeredAddress: '12 Le Loi, District 1',
     deliveryAddress: '99 Nguyen Trai, District 5',
     taxId: '0312345678',
@@ -85,7 +85,7 @@ function makeOrder(overrides: Record<string, unknown> = {}) {
         items: [
             {
                 id: 1,
-                product: { id: 11, name: 'Royal Canin Adult', sku: 'RC-1' },
+                product: { id: 11, name: 'NutriMax Adult', sku: 'RC-1' },
                 quantity: 10,
                 unitPrice: '69800',
                 totalPrice: '698000',
@@ -247,7 +247,7 @@ describe('PurchaseOrdersPage actions', () => {
                 items: [
                     {
                         id: 1,
-                        product: { id: 11, name: 'Royal Canin Adult', sku: 'RC-1' },
+                        product: { id: 11, name: 'NutriMax Adult', sku: 'RC-1' },
                         quantity: 10,
                         unitPrice: '69800',
                         totalPrice: '698000',
@@ -266,7 +266,7 @@ describe('PurchaseOrdersPage list controls', () => {
     it('narrows the list with the search box', async () => {
         renderPage([
             makeOrder({ id: 1, orderNumber: 'PO-20261108-6894', supplier: { id: 1, name: 'HENGLO' } }),
-            makeOrder({ id: 2, orderNumber: 'PO-20261109-1111', supplier: { id: 2, name: 'ACME PETS' } }),
+            makeOrder({ id: 2, orderNumber: 'PO-20261109-1111', supplier: { id: 2, name: 'ACME SUPPLIES' } }),
         ]);
         const user = userEvent.setup();
 
@@ -301,7 +301,7 @@ describe('PurchaseOrdersPage list controls', () => {
                 items: [
                     {
                         id: 1,
-                        product: { id: 11, name: 'Royal Canin Adult', sku: 'RC-1' },
+                        product: { id: 11, name: 'NutriMax Adult', sku: 'RC-1' },
                         quantity: 10,
                         unitPrice: '69800',
                         totalPrice: '698000',
@@ -352,7 +352,7 @@ describe('PurchaseOrdersPage dialogs and printing', () => {
         expect(await within(dialog).findByText(/Deliver before noon/)).toBeInTheDocument();
         // No destination store on the order: the goods go to the main warehouse.
         expect(within(dialog).getByText('Main Warehouse')).toBeInTheDocument();
-        expect(within(dialog).getByText('Royal Canin Adult')).toBeInTheDocument();
+        expect(within(dialog).getByText('NutriMax Adult')).toBeInTheDocument();
     });
 
     it('says so when the order details cannot be loaded', async () => {

@@ -201,8 +201,8 @@ async function seedUsersAndRoles() {
 
     const storeAssignments = [
       // Store managers - each manages one store
-      { userId: createdUsers[0].id, storeId: 1 }, // john_manager -> Downtown Pet Store
-      { userId: createdUsers[1].id, storeId: 2 }, // sarah_manager -> Suburban Pet Center
+      { userId: createdUsers[0].id, storeId: 1 }, // john_manager -> Downtown Store
+      { userId: createdUsers[1].id, storeId: 2 }, // sarah_manager -> Suburban Center
 
       // Sales associates - distributed across stores
       { userId: createdUsers[2].id, storeId: 1 }, // mike_sales -> Downtown

@@ -78,7 +78,7 @@ describe('Sales Orders & Delivery Notes', () => {
             .values({
                 orderNumber: generateSalesOrderNumber(),
                 customerName: 'Nguyen Van A',
-                companyName: 'Pet Shop A',
+                companyName: 'Smart Shop A',
                 contactPerson: 'Mr A',
                 phone: '0900000000',
                 deliveryAddress: '12 Le Loi, District 1',
@@ -475,7 +475,7 @@ describe('Sales Orders & Delivery Notes', () => {
 
             expect(result.deliveryNote.deliveryNoteNumber).toMatch(/^DN-\d{8}-\d{4}$/);
             expect(result.deliveryNote.customerName).toBe('Nguyen Van A');
-            expect(result.deliveryNote.companyName).toBe('Pet Shop A');
+            expect(result.deliveryNote.companyName).toBe('Smart Shop A');
             expect(result.deliveryNote.deliveryAddress).toBe('12 Le Loi, District 1');
             expect(result.deliveryNote.deliveredByUserId).toBe(testData.users.admin.id);
             expect(result.items[0]).toMatchObject({
@@ -1186,9 +1186,9 @@ describe('Sales Orders & Delivery Notes', () => {
                 .insert(customerProfiles)
                 .values({
                     mobileNumber: '0900000001',
-                    companyName: 'Pet Shop A',
+                    companyName: 'Smart Shop A',
                     contactPerson: 'Ms Lan',
-                    email: 'lan@petshopa.example',
+                    email: 'lan@smartshopa.example',
                     address: '99 Le Loi',
                     taxId,
                     customerType: 'B2B',
