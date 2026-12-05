@@ -104,7 +104,12 @@ const ToastTitle = React.forwardRef<
 ToastTitle.displayName = ToastPrimitives.Title.displayName
 
 /**
- * The copy button sits *beside* the text, never inside its scroll area.
+ * The one and only copy-to-clipboard implementation for toasts.
+ *
+ * Every toast renders through `Toaster` (see `components/ui/toaster.tsx`), and `Toaster` places
+ * this button itself - beside the description when the toast has one, otherwise beside the title.
+ * Call sites never opt in: every toast gets a copy button, whatever combination of `title` and
+ * `description` it passes.
  *
  * AI Agent Note - why the layout is this explicit:
  * The first version wrapped a `justify-between` row around a scrollable description. A failed sync
@@ -115,27 +120,67 @@ ToastTitle.displayName = ToastPrimitives.Title.displayName
  * `min-w-0` + `break-words`/`anywhere` on the text and `shrink-0` on the button keep the button on
  * screen no matter how long the message is.
  */
-const ToastDescription = React.forwardRef<
-  React.ElementRef<typeof ToastPrimitives.Description>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Description> & {
-    showCopy?: boolean;
-  }
->(({ className, children, showCopy = false, ...props }, ref) => {
+const ToastCopyButton = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { text: string }
+>(({ className, text, ...props }, ref) => {
   const [copied, setCopied] = React.useState(false);
-  const copyable = typeof children === "string" ? children : null;
+  const resetTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(
+    () => () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+    },
+    []
+  );
 
   const handleCopy = async () => {
-    if (copyable === null) return;
-
     try {
-      await navigator.clipboard.writeText(copyable);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+      resetTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch (error) {
       // A denied clipboard (insecure origin, permission) must not break the toast.
       console.warn("Failed to copy the toast message:", error);
     }
   };
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={handleCopy}
+      // White on the red/green variants and always visible - an error nobody can copy is
+      // the same as no error message.
+      className={cn(
+        "shrink-0 rounded p-1 text-muted-foreground opacity-80 transition-opacity hover:bg-secondary hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring group-[.destructive]:text-white group-[.destructive]:hover:bg-white/20 group-[.success]:text-white group-[.success]:hover:bg-white/20",
+        className
+      )}
+      aria-label={copied ? "Message copied" : "Copy message"}
+      title={copied ? "Copied!" : "Copy message"}
+      data-testid="toast-copy"
+      {...props}
+    >
+      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+    </button>
+  );
+})
+ToastCopyButton.displayName = "ToastCopyButton"
+
+/**
+ * `copyText` lets the caller copy more than the description alone - `Toaster` passes the whole
+ * toast message (title + description) so a copied error keeps its heading.
+ */
+const ToastDescription = React.forwardRef<
+  React.ElementRef<typeof ToastPrimitives.Description>,
+  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Description> & {
+    showCopy?: boolean;
+    copyText?: string;
+  }
+>(({ className, children, showCopy = false, copyText, ...props }, ref) => {
+  const copyable =
+    copyText ?? (typeof children === "string" ? children : null);
 
   return (
     <div className="flex w-full min-w-0 items-start gap-2">
@@ -149,20 +194,7 @@ const ToastDescription = React.forwardRef<
       >
         {children}
       </ToastPrimitives.Description>
-      {showCopy && copyable !== null && (
-        <button
-          type="button"
-          onClick={handleCopy}
-          // White on the red/green variants and always visible - an error nobody can copy is
-          // the same as no error message.
-          className="shrink-0 rounded p-1 text-muted-foreground opacity-80 transition-opacity hover:bg-secondary hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring group-[.destructive]:text-white group-[.destructive]:hover:bg-white/20 group-[.success]:text-white group-[.success]:hover:bg-white/20"
-          aria-label={copied ? "Message copied" : "Copy message"}
-          title={copied ? "Copied!" : "Copy message"}
-          data-testid="toast-copy"
-        >
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-        </button>
-      )}
+      {showCopy && copyable !== null && <ToastCopyButton text={copyable} />}
     </div>
   )
 })
@@ -180,6 +212,7 @@ export {
   Toast,
   ToastTitle,
   ToastDescription,
+  ToastCopyButton,
   ToastClose,
   ToastAction,
 }
