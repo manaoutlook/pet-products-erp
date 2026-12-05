@@ -180,7 +180,7 @@ describe('Master Data Import & Bulk Delete', () => {
                 .returning();
 
             const result = await importBrands([
-                { name: 'PEDIGREE', description: 'New' },
+                { name: 'PRIMEGRADE', description: 'New' },
             ]);
 
             expect(result.updated).toBe(1);
